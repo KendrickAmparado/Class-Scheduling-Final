@@ -1,7 +1,7 @@
 import Schedule from '../models/Schedule.js';
 import Section from '../models/Section.js';
 import Room from '../models/Room.js';
-import YearLevel from '../models/yearLevelModel.js';
+import YearLevel from '../models/YearLevelModel.js';
 import Instructor from '../models/Instructor.js';
 import { getCurrentTime } from '../services/worldTimeService.js';
 

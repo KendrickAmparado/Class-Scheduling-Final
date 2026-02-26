@@ -1,4 +1,4 @@
-import YearLevel from '../models/yearLevelModel.js';
+import YearLevel from '../models/YearLevelModel.js';
 import Alert from '../models/Alert.js';
 
 export const getAllYearLevels = async (req, res) => {

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 
+const apiBase = process.env.REACT_APP_API_BASE || 'http://localhost:5000';
+
 const WorldTimeWidget = ({ timezone = 'Etc/UTC' }) => {
   const [timeData, setTimeData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -8,7 +10,7 @@ const WorldTimeWidget = ({ timezone = 'Etc/UTC' }) => {
 
   useEffect(() => {
     setLoading(true);
-    axios.get(`/api/public/time?timezone=${timezone}`)
+    axios.get(`${apiBase}/api/public/time?timezone=${timezone}`)
       .then(res => {
         setTimeData(res.data);
         setError(null);

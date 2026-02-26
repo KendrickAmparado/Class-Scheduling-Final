@@ -313,13 +313,9 @@ export async function createScheduleWithValidation(
  * @returns {Object|null} - The document (lean) or null if not found
  */
 export async function fetchSnapshotDocument(model, id) {
-  // Lazy require mongoose to avoid circular imports
-  let mongoose;
-  try {
-    mongoose = await import('mongoose');
-  } catch (err) {
-    mongoose = require('mongoose');
-  }
+  // Lazy dynamic import to avoid circular imports (ESM: no require fallback)
+  const mongooseMod = await import('mongoose');
+  const mongoose = mongooseMod.default;
 
   const session = await mongoose.startSession();
   try {

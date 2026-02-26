@@ -88,8 +88,8 @@ const apiLimiter = rateLimit({
   standardHeaders: true, // Return rate limit info in `RateLimit-*` headers
   legacyHeaders: false, // Disable `X-RateLimit-*` headers
   skip: (req) => {
-    // Skip rate limiting for health checks and internal routes
-    return req.path === '/health' || req.path.startsWith('/api/public');
+    // Skip rate limiting for health checks and public read-only API
+    return req.path === '/health' || req.path === '/api/public/health' || req.path.startsWith('/api/public');
   }
 });
 

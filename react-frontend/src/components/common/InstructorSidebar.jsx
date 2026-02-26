@@ -76,7 +76,7 @@ const InstructorSidebar = ({ isOpen, onClose }) => {
       // Log the logout activity
       if (userEmail) {
         const apiBase = process.env.REACT_APP_API_BASE || 'http://localhost:5000';
-        await axios.post(`${apiBase}/api/instructor-auth/logout`, {
+        await axios.post(`${apiBase}/api/instructor/logout`, {
           email: userEmail
         });
       }
