@@ -179,10 +179,10 @@ const ConflictResolutionModal = ({ show, conflicts, scheduleData, onProceed, onC
             onClick={onModify}
             style={{
               padding: '10px 20px',
-              border: '2px solid #3b82f6',
+              border: '2px solid #0D1A63',
               borderRadius: '8px',
               background: '#ffffff',
-              color: '#3b82f6',
+              color: '#0D1A63',
               fontWeight: 600,
               cursor: 'pointer',
               fontSize: 14,

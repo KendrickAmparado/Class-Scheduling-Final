@@ -95,24 +95,16 @@ const doDaysOverlap = (day1, day2) => {
 const categorizeTimeOfDay = (timeStr) => {
   const time = parseTime(timeStr);
   if (time === null) return null;
-  const lunchStart = 12 * 60; // 12:00 PM
-  const lunchEnd = 13 * 60;   // 1:00 PM
-  if (time < lunchStart) return 'morning';
-  if (time >= lunchEnd) return 'afternoon';
-  return 'lunch';
+  const noon = 12 * 60; // 12:00 PM
+  if (time < noon) return 'morning';
+  return 'afternoon';
 };
 
 const checkInstructorSessionLimit = (newSchedule, existingSchedules, instructorName) => {
-  const [newStart, newEnd] = newSchedule.time.split(' - ').map(t => t.trim());
+  const [newStart] = newSchedule.time.split(' - ').map(t => t.trim());
   const newStartMin = parseTime(newStart);
-  const newEndMin = parseTime(newEnd);
-  const lunchStart = 12 * 60; // 12:00 PM
-  const lunchEnd = 13 * 60;   // 1:00 PM
 
-  // Enforce 1-hour lunch break (no overlap with 12:00–1:00)
-  if (newStartMin < lunchEnd && newEndMin > lunchStart) {
-    return { valid: false, message: 'Schedule conflicts with mandatory lunch break (12:00 PM - 1:00 PM)' };
-  }
+  // lunch break removed: allow scheduling during 12:00–1:00
 
   // Gather instructor's sessions for the same day
   const sameDaySessions = existingSchedules.filter(sched =>
@@ -130,9 +122,9 @@ const checkInstructorSessionLimit = (newSchedule, existingSchedules, instructorN
   const currentCounts = countByPeriod(sameDaySessions);
   const newPeriod = categorizeTimeOfDay(newStart);
 
-  // Max subjects per period: morning 2, afternoon-evening 3
-  if (newPeriod === 'morning' && (currentCounts.morning || 0) >= 2) {
-    return { valid: false, message: `${instructorName} already has 2 classes in the morning on ${newSchedule.day}.` };
+  // Max subjects per period: morning 3, afternoon-evening 3
+  if (newPeriod === 'morning' && (currentCounts.morning || 0) >= 3) {
+    return { valid: false, message: `${instructorName} already has 3 classes in the morning on ${newSchedule.day}.` };
   }
   if (newPeriod === 'afternoon' && (currentCounts.afternoon || 0) >= 3) {
     return { valid: false, message: `${instructorName} already has 3 classes in the afternoon/evening on ${newSchedule.day}.` };
@@ -147,31 +139,27 @@ const checkInstructorSessionLimit = (newSchedule, existingSchedules, instructorN
     .filter(s => s.startMin != null && s.endMin != null)
     .sort((a, b) => a.startMin - b.startMin);
 
-  // Limit total classes per day to 5 (2 morning + 3 afternoon)
+  // Limit total classes per day to 5
   if (allSessions.length > 5) {
     return { valid: false, message: `${instructorName} has reached the daily limit of 5 classes for ${newSchedule.day}.` };
   }
 
-  // Enforce max 2 consecutive classes per period (back-to-back within the same period)
-  const checkConsecutive = (period) => {
-    let run = 1; let lastEnd = null;
-    for (const s of allSessions.filter(x => x.period === period)) {
-      if (lastEnd === null) { lastEnd = s.endMin; continue; }
-      if (s.startMin === lastEnd) {
-        run += 1;
-        if (run > 2) return false;
-      } else {
-        run = 1;
-      }
-      lastEnd = s.endMin;
+  // Allow up to 2 straight (back-to-back) classes. Block creating a 3rd straight class.
+  for (let i = 0; i + 2 < allSessions.length; i += 1) {
+    const first = allSessions[i];
+    const second = allSessions[i + 1];
+    const third = allSessions[i + 2];
+
+    const isThreeStraight =
+      second.startMin === first.endMin &&
+      third.startMin === second.endMin;
+
+    if (isThreeStraight) {
+      return {
+        valid: false,
+        message: `${instructorName} cannot have 3 straight (back-to-back) classes on ${newSchedule.day}; a 1-hour break is required before the 3rd class.`
+      };
     }
-    return true;
-  };
-  if (!checkConsecutive('morning')) {
-    return { valid: false, message: `${instructorName} cannot have more than 2 consecutive morning classes on ${newSchedule.day}.` };
-  }
-  if (!checkConsecutive('afternoon')) {
-    return { valid: false, message: `${instructorName} cannot have more than 2 consecutive afternoon classes on ${newSchedule.day}.` };
   }
 
   // Enforce "free time" after 4 classes: require 60 minutes free after the 4th before a 5th can start
@@ -214,7 +202,10 @@ const checkScheduleConflicts = (newSchedule, existingSchedules) => {
       return;
     }
     
-    if (newSchedule.instructor === schedule.instructor) {
+    const norm = (s) => (s || '').toString().toLowerCase().trim();
+    const newInstructor = norm(newSchedule.instructor) || norm(newSchedule.instructorEmail);
+    const existingInstructor = norm(schedule.instructor) || norm(schedule.instructorEmail);
+    if (newInstructor && existingInstructor && newInstructor === existingInstructor) {
       conflicts.instructor.push({
         subject: schedule.subject,
         section: `${schedule.course?.toUpperCase()}-${schedule.year?.charAt(0).toUpperCase()}${schedule.section}`,
@@ -223,7 +214,7 @@ const checkScheduleConflicts = (newSchedule, existingSchedules) => {
       });
     }
     
-    if (newSchedule.room === schedule.room) {
+    if (norm(newSchedule.room) && norm(newSchedule.room) === norm(schedule.room)) {
       conflicts.room.push({
         subject: schedule.subject,
         section: `${schedule.course?.toUpperCase()}-${schedule.year?.charAt(0).toUpperCase()}${schedule.section}`,
@@ -233,9 +224,9 @@ const checkScheduleConflicts = (newSchedule, existingSchedules) => {
       });
     }
     
-    if (newSchedule.section === schedule.section && 
-        newSchedule.course === schedule.course && 
-        newSchedule.year === schedule.year) {
+    if (norm(newSchedule.section) && norm(newSchedule.section) === norm(schedule.section) &&
+        norm(newSchedule.course) === norm(schedule.course) &&
+        String(newSchedule.year) === String(schedule.year)) {
       conflicts.section.push({
         subject: schedule.subject,
         instructor: schedule.instructor,
@@ -290,14 +281,16 @@ const ScheduleManagementDetails = () => {
   const [showVersionConflictModal, setShowVersionConflictModal] = useState(false);
   const startTimeInputRef = useRef(null);
   const endTimeInputRef = useRef(null);
+  const startPeriodRef = useRef(null);
+  const endPeriodRef = useRef(null);
 
   const courseDetails = {
     bsit: {
       name: 'Bachelor of Science in Information Technology',
       shortName: 'BSIT',
       icon: faGraduationCap,
-      gradient: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
-      color: '#0f2c63',
+      gradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
+      color: '#0D1A63',
     },
     'bsemc-dat': {
       name: 'Bachelor of Science in Entertainment and Multimedia Computing',
@@ -499,7 +492,9 @@ const ScheduleManagementDetails = () => {
     setFormRoom('');
     setAvailabilitySlots([]);
     if (startTimeInputRef.current) startTimeInputRef.current.value = '';
+    if (startPeriodRef.current) startPeriodRef.current.value = 'AM';
     if (endTimeInputRef.current) endTimeInputRef.current.value = '';
+    if (endPeriodRef.current) endPeriodRef.current.value = 'AM';
   }, []);
 
   const openAddSchedulePopup = () => {
@@ -520,8 +515,18 @@ const ScheduleManagementDetails = () => {
   }, [schedules]);
 
   const handleSlotSelect = (slot) => {
-    if (startTimeInputRef.current) startTimeInputRef.current.value = slot.start;
-    if (endTimeInputRef.current) endTimeInputRef.current.value = slot.end;
+    // slot.start like "9:00 AM" -> parse into hour, minute, AM/PM
+    const parse = (t) => {
+      const m = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m) return { h: '', m: '', p: 'AM' };
+      return { time: `${m[1]}:${m[2]}`, p: m[3].toUpperCase() };
+    };
+    const s = parse(slot.start);
+    const e = parse(slot.end);
+    if (startTimeInputRef.current) startTimeInputRef.current.value = s.time || '';
+    if (startPeriodRef.current) startPeriodRef.current.value = s.p;
+    if (endTimeInputRef.current) endTimeInputRef.current.value = e.time || '';
+    if (endPeriodRef.current) endPeriodRef.current.value = e.p;
     setConflictDetails(null);
   };
 
@@ -538,13 +543,15 @@ const ScheduleManagementDetails = () => {
     
     // Creating schedule for instructor
     
+    const toTimeString = (timeStr, p) => `${timeStr} ${p}`;
+
     const scheduleData = {
       course,
       year: normalizedYear,
       section: selectedSection.name,
       subject: formData.get('subject'),
       day: formData.get('day'),
-      time: `${formData.get('startTime')} - ${formData.get('endTime')}`,
+      time: `${toTimeString(formData.get('startTime'), formData.get('startPeriod'))} - ${toTimeString(formData.get('endTime'), formData.get('endPeriod'))}`,
       instructor: instructorName,
       room: formData.get('room')
     };
@@ -792,8 +799,11 @@ const ScheduleManagementDetails = () => {
       // end subject analysis
       const step = TIME_SLOT_CONFIGS.DETAILED.duration || 30;
       const slots = generateTimeSlots(TIME_SLOT_CONFIGS.DETAILED.startHour, TIME_SLOT_CONFIGS.DETAILED.endHour, step);
-      // Only consider the same day as the original schedule for reschedule suggestions
-      const days = [schedule.day];
+      // Consider all days so admin can reschedule to any available slot.
+      // Put the original schedule day first so suggestions show that day preferentially.
+      const allDays = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+      const origDay = (schedule.day || '').toLowerCase();
+      const days = allDays.includes(origDay) ? [origDay, ...allDays.filter(d => d !== origDay)] : allDays;
 
       const suggestions = [];
 
@@ -825,7 +835,6 @@ const ScheduleManagementDetails = () => {
           if (!chosenRoom) continue;
 
           suggestions.push({ day, time: candidateTime, room: chosenRoom });
-          if (suggestions.length >= 8) break;
         }
         if (suggestions.length >= 8) break;
       }
@@ -1040,7 +1049,7 @@ const ScheduleManagementDetails = () => {
                 onClick={() => navigate('/admin/manage-schedule')}
                 style={{
                   padding: '14px 28px',
-                  background: '#0f2c63',
+                  background: '#0D1A63',
                   color: 'white',
                   border: 'none',
                   borderRadius: '12px',
@@ -1057,7 +1066,7 @@ const ScheduleManagementDetails = () => {
                               }}
                               onMouseLeave={(e) => {
                                 e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.background = '#0f2c63';
+                                e.currentTarget.style.background = '#0D1A63';
                                 e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 44, 99, 0.2)';
                               }}
               >
@@ -1132,7 +1141,7 @@ const ScheduleManagementDetails = () => {
                           ? '#eff6ff' 
                           : '#f9fafb',
                         border: selectedSection?._id === section._id 
-                          ? '2px solid #3b82f6' 
+                          ? '2px solid #0D1A63' 
                           : '2px solid transparent',
                         padding: '18px',
                         borderRadius: '16px',
@@ -1162,14 +1171,14 @@ const ScheduleManagementDetails = () => {
                       <div style={{
                         fontSize: '16px',
                         fontWeight: '700',
-                        color: selectedSection?._id === section._id ? '#1e40af' : '#1f2937',
+                        color: selectedSection?._id === section._id ? '#0D1A63' : '#1f2937',
                         marginBottom: '6px',
                       }}>
                         {course.toUpperCase()}-{year.charAt(0).toUpperCase()}{section.name}
                       </div>
                       <div style={{
                         fontSize: '13px',
-                        color: selectedSection?._id === section._id ? '#3b82f6' : '#6b7280',
+                        color: selectedSection?._id === section._id ? '#0D1A63' : '#6b7280',
                         fontWeight: '500',
                       }}>
                         {getSectionSchedules(section.name).length} schedule(s)
@@ -1343,7 +1352,7 @@ const ScheduleManagementDetails = () => {
                                   overflow: 'hidden',
                                 }}
                                 onMouseOver={(e) => {
-                                  e.currentTarget.style.borderColor = '#3b82f6';
+                                  e.currentTarget.style.borderColor = '#0D1A63';
                                   e.currentTarget.style.boxShadow = '0 8px 24px rgba(59, 130, 246, 0.2)';
                                   e.currentTarget.style.transform = 'translateY(-4px)';
                                 }}
@@ -1426,7 +1435,7 @@ const ScheduleManagementDetails = () => {
                                       width: '36px',
                                       height: '36px',
                                       borderRadius: '10px',
-                                      background: '#3b82f6',
+                                      background: '#0D1A63',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
@@ -1775,47 +1784,47 @@ const ScheduleManagementDetails = () => {
                       <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
                         Start Time *
                       </label>
-                      <input
-                        name="startTime"
-                        type="text"
-                        placeholder="e.g., 9:00 AM"
-                        pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)$"
-                        title="Enter time in HH:MM AM/PM format"
-                        required
-                        disabled={addingSchedule}
-                        onChange={() => setConflictDetails(null)}
-                        ref={startTimeInputRef}
-                        style={{
-                          width: '100%',
-                          padding: '12px',
-                          border: '2px solid #e5e7eb',
-                          borderRadius: '10px',
-                          fontSize: '14px',
-                        }}
-                      />
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input
+                          name="startTime"
+                          ref={startTimeInputRef}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="^\d{1,2}:\d{2}$"
+                          placeholder="HH:MM"
+                          required
+                          disabled={addingSchedule}
+                          onInput={(e) => { e.target.value = e.target.value.replace(/[^0-9:]/g, ''); }}
+                          style={{ width: '65%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '10px', fontSize: '14px' }}
+                        />
+                        <select name="startPeriod" ref={startPeriodRef} required disabled={addingSchedule} style={{ width: '40%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '10px', fontSize: '14px' }}>
+                          <option>AM</option>
+                          <option>PM</option>
+                        </select>
+                      </div>
                     </div>
                     <div>
                       <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
                         End Time *
                       </label>
-                      <input
-                        name="endTime"
-                        type="text"
-                        placeholder="e.g., 10:30 AM"
-                        pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)$"
-                        title="Enter time in HH:MM AM/PM format"
-                        required
-                        disabled={addingSchedule}
-                        onChange={() => setConflictDetails(null)}
-                        ref={endTimeInputRef}
-                        style={{
-                          width: '100%',
-                          padding: '12px',
-                          border: '2px solid #e5e7eb',
-                          borderRadius: '10px',
-                          fontSize: '14px',
-                        }}
-                      />
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input
+                          name="endTime"
+                          ref={endTimeInputRef}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="^\d{1,2}:\d{2}$"
+                          placeholder="HH:MM"
+                          required
+                          disabled={addingSchedule}
+                          onInput={(e) => { e.target.value = e.target.value.replace(/[^0-9:]/g, ''); }}
+                          style={{ width: '65%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '10px', fontSize: '14px' }}
+                        />
+                        <select name="endPeriod" ref={endPeriodRef} required disabled={addingSchedule} style={{ width: '40%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '10px', fontSize: '14px' }}>
+                          <option>AM</option>
+                          <option>PM</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
 
@@ -2082,7 +2091,7 @@ const ScheduleManagementDetails = () => {
                             <div style={{ fontSize: 13, color: '#64748b' }}>Room: <strong style={{ color: '#0f1724' }}>{sug.room}</strong></div>
                           </div>
                           <div>
-                            <button onClick={() => applyReschedule(sug)} style={{ padding: '8px 14px', background: '#0f2c63', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', transition: 'all 0.2s ease' }} onMouseEnter={(e) => e.currentTarget.style.background = '#1e3a72'} onMouseLeave={(e) => e.currentTarget.style.background = '#0f2c63'}>Apply</button>
+                            <button onClick={() => applyReschedule(sug)} style={{ padding: '8px 14px', background: '#0D1A63', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', transition: 'all 0.2s ease' }} onMouseEnter={(e) => e.currentTarget.style.background = '#1e3a72'} onMouseLeave={(e) => e.currentTarget.style.background = '#0D1A63'}>Apply</button>
                           </div>
                         </div>
                       ))}
@@ -2450,3 +2459,6 @@ const ScheduleManagementDetails = () => {
 };
 
 export default ScheduleManagementDetails;
+
+
+

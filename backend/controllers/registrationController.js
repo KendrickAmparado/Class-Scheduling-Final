@@ -48,6 +48,7 @@ export const sendRegistration = async (req, res) => {
     port: 587,
     secure: false,
     auth: { user: process.env.EMAIL_USER, pass: emailPass },
+    tls: { rejectUnauthorized: false },
   });
 
   try {
@@ -91,24 +92,26 @@ export const sendRegistration = async (req, res) => {
         subject: 'Complete Your Instructor Registration',
         html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h2 style="color: #0f2c63;">Complete Your Instructor Registration</h2>
+          <h2 style="color: #0D1A63;">Complete Your Instructor Registration</h2>
           <p>You have been invited to join the Class Scheduling System as an instructor.</p>
           <p>Click the button below to complete your registration:</p>
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${registrationLink}" 
-               style="background: linear-gradient(135deg, #0f2c63 0%, #f97316 100%); 
+            <a href="${registrationLink}" target="_blank"
+               style="background: linear-gradient(135deg, #0D1A63 0%, #f97316 100%); 
                       color: white; 
-                      padding: 15px 30px; 
+                      padding: 16px 38px; 
                       text-decoration: none; 
-                      border-radius: 8px; 
+                      border-radius: 12px; 
                       display: inline-block;
-                      font-weight: 600;">
+                      font-weight: 700;
+                      box-shadow: 0 8px 24px rgba(13,26,99,0.18);
+                      font-family: Arial, Helvetica, sans-serif;">
               Complete Registration
             </a>
           </div>
           <p style="color: #666; font-size: 14px;">
             Or copy and paste this link into your browser:<br>
-            <a href="${registrationLink}" style="color: #0f2c63; word-break: break-all;">${registrationLink}</a>
+            <a href="${registrationLink}" style="color: #0D1A63; word-break: break-all;">${registrationLink}</a>
           </p>
           <p style="color: #666; font-size: 14px;">
             Please complete your registration to access the system. If you didn't expect this invitation, please ignore this email.

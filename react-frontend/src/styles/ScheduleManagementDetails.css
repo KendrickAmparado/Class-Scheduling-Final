@@ -62,7 +62,7 @@
   .empty-state button {
     margin-top: 16px;
     padding: 10px 20px;
-    background: #3b82f6;
+    background: #0D1A63;
     color: white;
     border: none;
     border-radius: 8px;
@@ -132,7 +132,7 @@
   
   .section-item.active {
     background: #eff6ff;
-    border-color: #3b82f6;
+    border-color: #0D1A63;
   }
   
   .section-name {
@@ -224,7 +224,7 @@
     align-items: center;
     gap: 8px;
     padding: 12px 24px;
-    background: #3b82f6;
+    background: #0D1A63;
     color: white;
     border: none;
     border-radius: 8px;
@@ -241,7 +241,7 @@
   }
   
   .schedule-card:hover {
-    border-color: #3b82f6;
+    border-color: #0D1A63;
     box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
   }
   
@@ -422,7 +422,7 @@
   .form-group input:focus,
   .form-group select:focus {
     outline: none;
-    border-color: #3b82f6;
+    border-color: #0D1A63;
   }
   
   .form-row {

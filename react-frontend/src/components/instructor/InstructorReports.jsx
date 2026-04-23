@@ -22,6 +22,9 @@ import { io } from 'socket.io-client';
 import { useToast } from '../common/ToastProvider.jsx';
 import { generateSystemBarcode, generateSystemBarcodeData } from '../../utils/barcodeGenerator.js';
 import { generateDocumentId } from '../../services/documentService.js';
+import { buildStyledExcelPreviewHtml } from '../../utils/excelPreview.js';
+import { useDocumentPreview } from '../../hooks/useDocumentPreview.js';
+const InstructorWorkload = React.lazy(() => import('../admin/InstructorWorkload.jsx'));
 
 const InstructorReports = () => {
   const { userEmail } = useContext(AuthContext);
@@ -31,6 +34,8 @@ const InstructorReports = () => {
   const [instructorData, setInstructorData] = useState({
     instructorId: "", firstname: "", lastname: "", email: "", department: "",
   });
+  const [profileId, setProfileId] = useState(null);
+  const [showWorkloadModal, setShowWorkloadModal] = useState(false);
 
   const [instructorSchedule, setInstructorSchedule] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +47,15 @@ const InstructorReports = () => {
   const [filterYear, setFilterYear] = useState("All Years");
   const [filteredSchedule, setFilteredSchedule] = useState([]);
   const [viewMode, setViewMode] = useState("grid"); // grid or table
+  const {
+    previewUrl,
+    previewType,
+    previewDownloadUrl,
+    openPreview,
+    clearPreview,
+    scheduleCleanupAfterDownload,
+  } = useDocumentPreview();
+
 
   // Courses and year levels for Excel export (matching admin format)
   const courses = useMemo(() => [
@@ -183,6 +197,8 @@ const InstructorReports = () => {
           email: profileData.email,
           department: profileData.department,
         });
+        // store internal profile _id for workload modal
+        setProfileId(profileData._id);
 
         // Fetch schedule by email, then fallback by name and merge unique
         const instructorEmail = profileData.email;
@@ -739,11 +755,10 @@ const InstructorReports = () => {
       );
     }
 
-      // Save the PDF
-      doc.save(`Teaching_Schedule_${instructorData.firstname}_${instructorData.lastname}.pdf`);
-      
-      // Log the download activity
-      logReportDownload('PDF');
+      // Create PDF preview and let user decide to download
+      const pdfBlob = doc.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      openPreview({ type: 'pdf', url });
     } catch (error) {
       console.error('Error exporting PDF:', error);
       alert('Failed to export PDF. Please try again.');
@@ -1568,12 +1583,14 @@ const InstructorReports = () => {
         addFooterToSheet(ws, sheetName, totalRows, columnCount);
       });
 
-      // Save the workbook
-      const fileName = `Teaching_Schedule_${instructorData.firstname}_${instructorData.lastname}_${new Date().toISOString().split('T')[0]}.xlsx`;
-      XLSX.writeFile(wb, fileName);
-    
-    // Log the download activity
-    logReportDownload('Excel');
+      // Create Excel preview and let user decide to download
+      const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const downloadUrl = URL.createObjectURL(blob);
+      const html = buildStyledExcelPreviewHtml(wb, { showSheetMeta: false });
+      const htmlBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const previewHtmlUrl = URL.createObjectURL(htmlBlob);
+      openPreview({ type: 'excel', url: previewHtmlUrl, downloadUrl });
     } catch (error) {
       console.error('Error exporting to Excel:', error);
       alert('Failed to export Excel file. Please try again.');
@@ -1621,7 +1638,7 @@ const InstructorReports = () => {
               <FontAwesomeIcon icon={faDownload}/>
               Excel
           </button>
-            <button onClick={() => window.open('/instructor/workload', '_blank')} style={{ padding: '10px 17px', borderRadius: 10, fontWeight: 700, border: 'none', background: '#8b5cf6', color: 'white', cursor: 'pointer', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 2px 10px rgba(139, 92, 246, 0.2)', transition: 'all 0.2s ease' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#7c3aed'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.3)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#8b5cf6'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(139, 92, 246, 0.2)'; }}>
+            <button onClick={() => setShowWorkloadModal(true)} style={{ padding: '10px 17px', borderRadius: 10, fontWeight: 700, border: 'none', background: '#8b5cf6', color: 'white', cursor: 'pointer', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 2px 10px rgba(139, 92, 246, 0.2)', transition: 'all 0.2s ease' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#7c3aed'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.3)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#8b5cf6'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(139, 92, 246, 0.2)'; }}>
               <FontAwesomeIcon icon={faChartBar}/>
               Workload
           </button>
@@ -1645,6 +1662,52 @@ const InstructorReports = () => {
             </select>
           </div>
           </div>
+
+          {previewUrl && (
+            <div style={{ background: '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderRadius: 12, padding: '16px 20px', marginBottom: '20px' }}>
+              <div style={{ marginBottom: 10, fontWeight: 800, color: '#0f2c63' }}>{previewType === 'pdf' ? 'PDF Preview' : 'Excel Preview'}</div>
+              <iframe
+                title={previewType === 'pdf' ? 'instructor-pdf-preview' : 'instructor-excel-preview'}
+                src={previewUrl}
+                style={{ width: '100%', height: 520, border: '1px solid rgba(15,44,99,0.08)', borderRadius: 8, background: '#fff' }}
+              />
+              <div style={{ marginTop: 10, display: 'flex', gap: 10, justifyContent: 'center' }}>
+                <button
+                  onClick={() => {
+                    clearPreview();
+                  }}
+                  style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#f1f5f9', color: '#334155', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <a
+                  href={previewDownloadUrl || previewUrl}
+                  download={previewType === 'pdf' ? `Teaching_Schedule_${instructorData.firstname}_${instructorData.lastname}.pdf` : `Teaching_Schedule_${instructorData.firstname}_${instructorData.lastname}_${new Date().toISOString().split('T')[0]}.xlsx`}
+                  onClick={() => scheduleCleanupAfterDownload(() => logReportDownload(previewType === 'pdf' ? 'PDF' : 'Excel'))}
+                  style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#0d9488', color: '#fff', fontWeight: 700, textDecoration: 'none' }}
+                >
+                  Download
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* Workload Modal (instructor) */}
+          {showWorkloadModal && (
+            <div style={{ position: 'fixed', zIndex: 1000, top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center' }} onClick={() => setShowWorkloadModal(false)}>
+              <div style={{ background: 'var(--card-bg)', padding: 24, borderRadius: 16, minWidth: 360, maxWidth: '90vw', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }} onClick={(e) => e.stopPropagation()}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <h2 style={{ margin: 0, color: '#0D1A63' }}>Instructor Workload</h2>
+                  <button onClick={() => setShowWorkloadModal(false)} style={{ background: 'transparent', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+                </div>
+                <div style={{ minWidth: '90vw', maxWidth: 1200 }}>
+                  <React.Suspense fallback={<div style={{ padding: 40 }}>Loading workload...</div>}>
+                    <InstructorWorkload overrideId={profileId} />
+                  </React.Suspense>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* === 4. Views Section === */}
           {loading ? (

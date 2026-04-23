@@ -11,6 +11,7 @@ const transporter = nodemailer.createTransport({
     user: process.env.EMAIL_USER, // your email
     pass: emailPass, // your email password or app password (spaces removed)
   },
+  tls: { rejectUnauthorized: false },
 });
 
 /**

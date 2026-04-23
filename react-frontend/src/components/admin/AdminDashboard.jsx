@@ -191,9 +191,9 @@ const AdminDashboard = () => {
       value: summaryStats.totalSchedules,
       subtitle: 'Classes scheduled',
       icon: faCalendarAlt,
-      gradient: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
+      gradient: 'linear-gradient(135deg, #0D1A63 0%, #0284c7 100%)',
       bgColor: '#e0f2fe',
-      iconColor: '#0ea5e9',
+      iconColor: '#0D1A63',
     },
     {
       label: 'Total Rooms',
@@ -218,9 +218,9 @@ const AdminDashboard = () => {
   return (
     <div className="dashboard-container" style={{ display: 'flex', minHeight: '100vh', background: '#fafafa' }}>
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
+      <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: 'var(--card-bg)' }}>
         <Header title="Admin Dashboard" onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+        <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: 'var(--card-bg)' }}>
           <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>
             Welcome to the Admin Dashboard
           </h2>
@@ -237,8 +237,8 @@ const AdminDashboard = () => {
             <button
               onClick={() => navigate('/admin/schedule-management')}
               style={{
-                background: 'white',
-                color: '#0f2c63',
+                background: 'var(--card-bg)',
+                color: '#0D1A63',
                 border: '2px solid #e2e8f0',
                 borderRadius: '14px',
                 padding: '18px 24px',
@@ -262,15 +262,15 @@ const AdminDashboard = () => {
                 e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.05)';
               }}
             >
-              <FontAwesomeIcon icon={faPlus} style={{ fontSize: '18px', color: '#0f2c63' }} />
+              <FontAwesomeIcon icon={faPlus} style={{ fontSize: '18px', color: '#0D1A63' }} />
               <span>New Schedule</span>
               <FontAwesomeIcon icon={faArrowRight} style={{ fontSize: '12px', marginLeft: 'auto', opacity: 0.6 }} />
             </button>
             <button
               onClick={() => navigate('/admin/faculty-management')}
               style={{
-                background: 'white',
-                color: '#0f2c63',
+                background: 'var(--card-bg)',
+                color: '#0D1A63',
                 border: '2px solid #e2e8f0',
                 borderRadius: '14px',
                 padding: '18px 24px',
@@ -301,8 +301,8 @@ const AdminDashboard = () => {
             <button
               onClick={() => navigate('/admin/reports')}
               style={{
-                background: 'white',
-                color: '#0f2c63',
+                background: 'var(--card-bg)',
+                color: '#0D1A63',
                 border: '2px solid #e2e8f0',
                 borderRadius: '14px',
                 padding: '18px 24px',
@@ -326,15 +326,15 @@ const AdminDashboard = () => {
                 e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.05)';
               }}
             >
-              <FontAwesomeIcon icon={faFileAlt} style={{ fontSize: '18px', color: '#0ea5e9' }} />
+              <FontAwesomeIcon icon={faFileAlt} style={{ fontSize: '18px', color: '#0D1A63' }} />
               <span>View Reports</span>
               <FontAwesomeIcon icon={faArrowRight} style={{ fontSize: '12px', marginLeft: 'auto', opacity: 0.6 }} />
             </button>
             <button
               onClick={() => navigate('/admin/settings')}
               style={{
-                background: 'white',
-                color: '#0f2c63',
+                background: 'var(--card-bg)',
+                color: '#0D1A63',
                 border: '2px solid #e2e8f0',
                 borderRadius: '14px',
                 padding: '18px 24px',
@@ -375,7 +375,7 @@ const AdminDashboard = () => {
               <div
                 key={index}
                 style={{
-                  background: '#ffffff',
+                  background: 'var(--card-bg)',
                   borderRadius: '20px',
                   padding: '28px',
                   display: 'flex',
@@ -465,7 +465,7 @@ const AdminDashboard = () => {
           }}>
             {/* Schedule Distribution by Year - Enhanced */}
             <div style={{
-              background: '#ffffff',
+              background: 'var(--card-bg)',
               padding: '24px',
               borderRadius: '20px',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -479,7 +479,7 @@ const AdminDashboard = () => {
                 left: 0,
                 width: '5px',
                 height: '100%',
-                background: 'linear-gradient(180deg, #3b82f6 0%, #2563eb 100%)',
+                background: 'linear-gradient(180deg, #0D1A63 0%, #0D1A63 100%)',
               }} />
               <div style={{ paddingLeft: '12px' }}>
                 <div style={{
@@ -492,7 +492,7 @@ const AdminDashboard = () => {
                     width: '40px',
                     height: '40px',
                     borderRadius: '10px',
-                    background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                    background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -550,8 +550,8 @@ const AdminDashboard = () => {
                       />
                       <defs>
                         <linearGradient id="colorGradient1" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#3b82f6" stopOpacity={1} />
-                          <stop offset="100%" stopColor="#2563eb" stopOpacity={0.8} />
+                          <stop offset="0%" stopColor="#0D1A63" stopOpacity={1} />
+                          <stop offset="100%" stopColor="#0D1A63" stopOpacity={0.8} />
                         </linearGradient>
                       </defs>
                     </BarChart>
@@ -746,7 +746,7 @@ const AdminDashboard = () => {
                       >
                         {roomUsage.map((entry, index) => {
                           const colors = [
-                            '#3b82f6', '#f59e0b', '#10b981', '#ef4444',
+                            '#0D1A63', '#f59e0b', '#10b981', '#ef4444',
                             '#8b5cf6', '#ec4899', '#06b6d4', '#f97316',
                             '#6366f1', '#14b8a6', '#f43f5e', '#a855f7'
                           ];

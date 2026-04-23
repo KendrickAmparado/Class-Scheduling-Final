@@ -1,9 +1,9 @@
 /* Instructor Workload Page Styles */
-
+  
 .workload-container {
   padding: 2rem;
   font-family: Arial, sans-serif;
-  background-color: #f9fafb;
+  background-color: #ffffff; /* page background: white for readability */
   color: #1f2937;
 }
 
@@ -14,7 +14,7 @@
 
 .workload-header h1 {
   font-size: 2.5rem;
-  color: #2563eb;
+  color: #0D1A63; /* brand blue */
 }
 
 .workload-header p {
@@ -47,7 +47,7 @@
 .summary-card p {
   font-size: 2rem;
   font-weight: bold;
-  color: #2563eb;
+  color: #0D1A63;
 }
 
 .charts {
@@ -60,7 +60,7 @@
   background: #ffffff;
   padding: 1.5rem;
   border-radius: 0.5rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
   flex: 1;
   margin: 1rem;
   min-width: 300px;
@@ -71,4 +71,13 @@
   color: #374151;
   margin-bottom: 1rem;
   text-align: center;
+}
+
+/* Ensure icons and chart text contrast on white background */
+.summary-card .fa, .summary-card svg {
+  color: #0D1A63;
+}
+
+.chart canvas {
+  background: transparent !important;
 }

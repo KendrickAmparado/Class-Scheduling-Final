@@ -43,9 +43,9 @@ const SectionManagement = () => {
       name: 'Bachelor of Science in Information Technology',
       shortName: 'BSIT',
       icon: faGraduationCap,
-      gradient: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
-      bgGradient: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%)',
-      color: '#0f2c63',
+      gradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
+      bgGradient: 'linear-gradient(135deg, #0D1A63 0%, #1e3a72 20%, #2d4a81 40%)',
+      color: '#0D1A63',
     },
     {
       id: 'bsemc-dat',
@@ -109,7 +109,13 @@ const SectionManagement = () => {
   const handleAddSection = async (e) => {
     e.preventDefault();
     if (!newSectionName.trim()) {
-      showToast('Please enter a section name', 'error');
+      showToast('Please enter a section code', 'error');
+      return;
+    }
+    // Validate pattern: alphanumeric code (letters and/or numbers), 2-6 chars
+    const validPattern = /^[A-Z0-9]{2,6}$/;
+    if (!validPattern.test(newSectionName.trim())) {
+      showToast('Section code must be 2–6 alphanumeric characters (letters or numbers)', 'error');
       return;
     }
     if (!selectedCourse || !selectedYear) {
@@ -397,19 +403,31 @@ const SectionManagement = () => {
                       }
                     }}
                   >
-                    <div style={{
-                      fontSize: '28px',
-                      fontWeight: '800',
-                      marginBottom: '6px',
-                    }}>
-                      {year.year}
-                    </div>
-                    <div style={{
-                      fontSize: '13px',
-                      opacity: selectedYear === year.id ? 0.95 : 0.7,
-                    }}>
-                      {year.label}
-                    </div>
+                    {(() => {
+                      const parts = (year.label || '').split(' ');
+                      const first = parts.shift() || '';
+                      const rest = parts.join(' ');
+                      return (
+                        <div style={{ textAlign: 'center', width: '100%' }}>
+                          <div style={{
+                            fontSize: '36px',
+                            fontWeight: '900',
+                            marginBottom: '6px',
+                            color: selectedYear === year.id ? 'white' : (currentCourse?.color || '#374151')
+                          }}>
+                            {first}
+                          </div>
+                          <div style={{
+                            fontSize: '13px',
+                            color: selectedYear === year.id ? 'white' : '#374151',
+                            opacity: selectedYear === year.id ? 0.95 : 0.9,
+                            fontWeight: '600'
+                          }}>
+                            {rest}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </button>
                 ))}
               </div>
@@ -481,7 +499,7 @@ const SectionManagement = () => {
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.transform = 'translateY(-2px)';
-                      e.currentTarget.style.background = currentCourse.color === '#0f2c63' ? '#1e3a72' : '#ea580c';
+                      e.currentTarget.style.background = currentCourse.color === '#0D1A63' ? '#1e3a72' : '#ea580c';
                       e.currentTarget.style.boxShadow = `0 6px 16px ${currentCourse?.color || '#f97316'}30`;
                     }}
                     onMouseLeave={(e) => {
@@ -604,8 +622,8 @@ const SectionManagement = () => {
                       }}
                       onMouseOver={(e) => {
                         e.currentTarget.style.background = '#ffffff';
-                        e.currentTarget.style.borderColor = currentCourse?.color || '#3b82f6';
-                        e.currentTarget.style.boxShadow = `0 8px 24px ${currentCourse?.color || '#3b82f6'}20`;
+                        e.currentTarget.style.borderColor = currentCourse?.color || '#0D1A63';
+                        e.currentTarget.style.boxShadow = `0 8px 24px ${currentCourse?.color || '#0D1A63'}20`;
                         e.currentTarget.style.transform = 'translateY(-4px)';
                       }}
                       onMouseOut={(e) => {
@@ -980,19 +998,26 @@ const SectionManagement = () => {
                 <form onSubmit={handleAddSection}>
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{
-                      display: 'block',
-                      marginBottom: '8px',
-                      fontWeight: '700',
-                      color: '#1e293b',
-                      fontSize: '14px',
-                    }}>
-                      Section Name
-                    </label>
+                        display: 'block',
+                        marginBottom: '8px',
+                        fontWeight: '700',
+                        color: '#1e293b',
+                        fontSize: '14px',
+                      }}>
+                        Section Code
+                      </label>
                     <input
                       type="text"
                       value={newSectionName}
-                      onChange={(e) => setNewSectionName(e.target.value)}
-                      placeholder="e.g., A, B, C, 1, 2, 3"
+                      onChange={(e) => {
+                        // Allow letters and numbers anywhere (alphanumeric), uppercase, max length 6
+                        const raw = e.target.value || '';
+                        const up = raw.toUpperCase();
+                        const filtered = up.replace(/[^A-Z0-9]/g, '');
+                        const limited = filtered.slice(0, 6);
+                        setNewSectionName(limited);
+                      }}  
+                      placeholder="e.g., A1, B2, C10, 101A"
                       style={{
                         width: '100%',
                         padding: '12px',
@@ -1077,7 +1102,7 @@ const SectionManagement = () => {
                       onMouseEnter={(e) => {
                         if (!addingSection && newSectionName.trim()) {
                           e.currentTarget.style.transform = 'translateY(-2px)';
-                          e.currentTarget.style.background = currentCourse.color === '#0f2c63' ? '#1e3a72' : '#ea580c';
+                          e.currentTarget.style.background = currentCourse.color === '#0D1A63' ? '#1e3a72' : '#ea580c';
                           e.currentTarget.style.boxShadow = `0 6px 16px ${currentCourse?.color || '#f97316'}30`;
                         }
                       }}

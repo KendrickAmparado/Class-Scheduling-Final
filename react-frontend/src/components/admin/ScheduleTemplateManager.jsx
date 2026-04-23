@@ -182,7 +182,7 @@ const ScheduleTemplateManager = ({
               onClick={() => setShowSaveModal(true)}
               style={{
                 padding: '10px 20px',
-                background: 'linear-gradient(135deg, #0f2c63 0%, #f97316 100%)',
+                background: 'linear-gradient(135deg, #0D1A63 0%, #f97316 100%)',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
@@ -247,7 +247,7 @@ const ScheduleTemplateManager = ({
                         onClick={() => handleApplyTemplate(template)}
                         style={{
                           padding: '8px 16px',
-                          background: '#3b82f6',
+                          background: '#0D1A63',
                           color: '#ffffff',
                           border: 'none',
                           borderRadius: '8px',
@@ -334,7 +334,7 @@ const ScheduleTemplateManager = ({
                   fontSize: 14,
                   outline: 'none',
                 }}
-                onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
+                onFocus={(e) => e.target.style.borderColor = '#0D1A63'}
                 onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
               />
             </div>
@@ -356,7 +356,7 @@ const ScheduleTemplateManager = ({
                   outline: 'none',
                   resize: 'vertical',
                 }}
-                onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
+                onFocus={(e) => e.target.style.borderColor = '#0D1A63'}
                 onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
               />
             </div>
@@ -386,7 +386,7 @@ const ScheduleTemplateManager = ({
                   padding: '10px 20px',
                   border: 'none',
                   borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #0f2c63 0%, #f97316 100%)',
+                  background: 'linear-gradient(135deg, #0D1A63 0%, #f97316 100%)',
                   color: '#ffffff',
                   fontWeight: 600,
                   cursor: 'pointer',

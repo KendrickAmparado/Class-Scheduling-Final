@@ -13,7 +13,7 @@ export const PageLoader = () => {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 50%, #f97316 100%)',
+      background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 50%, #f97316 100%)',
       gap: '20px',
     }}>
       <div style={{
@@ -44,7 +44,7 @@ export const PageLoader = () => {
 /**
  * InlineLoader - Small inline loading spinner
  */
-export const InlineLoader = ({ size = 20, color = '#0f2c63' }) => {
+export const InlineLoader = ({ size = 20, color = '#0D1A63' }) => {
   return (
     <div style={{
       display: 'inline-flex',
@@ -101,7 +101,7 @@ export const SkeletonCard = ({
 }) => (
   <div style={{
     padding: '24px',
-    background: '#fff',
+    background: 'var(--card-bg)',
     borderRadius: '14px',
     border: '2px solid #f1f5f9',
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
@@ -132,7 +132,7 @@ export const SkeletonCard = ({
 
 export const SkeletonTable = ({ rows = 5, cols = 4 }) => (
   <div style={{
-    background: '#fff',
+    background: 'var(--card-bg)',
     borderRadius: '12px',
     padding: '20px',
     border: '2px solid #f1f5f9',
@@ -208,7 +208,7 @@ export const ScheduleCardSkeleton = () => (
  */
 export const RoomCardSkeleton = () => (
   <div style={{
-    background: '#fff',
+    background: 'var(--card-bg)',
     borderRadius: '16px',
     padding: '24px',
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',

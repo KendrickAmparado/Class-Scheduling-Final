@@ -36,7 +36,7 @@
   
   /* Year selection */
   .year-selector {
-    background: white;
+    background: var(--card-bg);
     border-radius: 25px;
     padding: 12px 24px;
     box-shadow: 0 6px 20px rgb(148 163 184 / 0.3);
@@ -74,7 +74,7 @@
   .search-box-wrapper {
     max-width: 350px;
     margin: 0 auto 32px;
-    background: white;
+    background: var(--card-bg);
     border-radius: 10px;
     box-shadow: 0 8px 24px rgb(148 163 184 / 0.3);
     padding: 8px 16px;
@@ -128,7 +128,7 @@
   
   /* Report tables */
   .report-table {
-    background: white;
+    background: var(--card-bg);
     border-radius: 16px;
     overflow-x: auto;
     box-shadow: 0 8px 30px rgb(15 44 99 / 0.15);
@@ -180,7 +180,7 @@
   .subject-cell {
     background-color: #eff6ff;
     font-weight: 600;
-    color: #1e40af;
+    color: #0D1A63;
     border-radius: 6px;
   }
   

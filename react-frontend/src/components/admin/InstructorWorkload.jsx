@@ -1,15 +1,17 @@
 
 
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { FaInfoCircle, FaUserCircle, FaDownload, FaCheckCircle, FaClock } from 'react-icons/fa';
 import html2canvas from 'html2canvas';
 import { Bar, Pie } from 'react-chartjs-2';
 import 'chart.js/auto';
 import apiClient from '../../services/apiClient.js';
 import '../../styles/InstructorWorkload.css';
-const InstructorWorkload = () => {
-  const { id } = useParams();
+const InstructorWorkload = ({ overrideId, onDownloadChange } = {}) => {
+  const params = useParams();
+  // allow parent to override the id (when rendered inside a modal)
+  const id = overrideId || params.id;
   
   // Clean the ID to remove any unexpected characters (like :1, port numbers, etc.)
   // Also handle cases where the ID might have been corrupted
@@ -55,18 +57,17 @@ const InstructorWorkload = () => {
   const [error, setError] = useState(null);
   const cardRef = useRef(null);
   const [downloading, setDownloading] = useState(false);
-  const navigate = useNavigate();
   // Helper for department color
   const getDeptColor = (dept) => {
     if (!dept) return '#64748b';
     const map = {
-      Math: '#2563eb',
+      Math: '#0D1A63',
       Science: '#10b981',
       English: '#f97316',
       IT: '#a21caf',
       Engineering: '#f59e42',
       Business: '#f43f5e',
-      Education: '#0ea5e9',
+      Education: '#0D1A63',
       // Add more as needed
     };
     return map[dept] || '#64748b';
@@ -76,14 +77,20 @@ const InstructorWorkload = () => {
   const handleDownload = async () => {
     if (!cardRef.current) return;
     setDownloading(true);
+    if (typeof onDownloadChange === 'function') onDownloadChange(true);
     try {
+      const idForName = cleanId || instructor?._id || new Date().toISOString().split('T')[0];
       const canvas = await html2canvas(cardRef.current, { backgroundColor: null });
       const link = document.createElement('a');
-      link.download = `instructor-workload-${cleanId}.png`;
+      link.download = `instructor-workload-${idForName}.png`;
       link.href = canvas.toDataURL();
       link.click();
+    } catch (err) {
+      console.error('Error generating workload image:', err);
+      setError('Failed to download workload image. Please try again.');
     } finally {
       setDownloading(false);
+      if (typeof onDownloadChange === 'function') onDownloadChange(false);
     }
   };
 
@@ -184,10 +191,10 @@ const InstructorWorkload = () => {
     return (
       <div className="workload-loading-state" style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%)',
+        background: 'var(--primary)',
       }}>
         <div style={{ textAlign: 'center', color: '#fff' }}>
-          <div className="spinner" style={{ margin: '0 auto 24px', width: 48, height: 48, border: '6px solid #fff', borderTop: '6px solid #2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+          <div className="spinner" style={{ margin: '0 auto 24px', width: 48, height: 48, border: '6px solid #fff', borderTop: '6px solid #0D1A63', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
           <div style={{ fontSize: 22, fontWeight: 600 }}>Loading workload data...</div>
         </div>
       </div>
@@ -197,7 +204,7 @@ const InstructorWorkload = () => {
     return (
       <div className="workload-error-state" style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%)',
+        background: 'var(--primary)',
       }}>
         <div style={{ textAlign: 'center', color: '#fff' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
@@ -210,7 +217,7 @@ const InstructorWorkload = () => {
     return (
       <div className="workload-no-data" style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%)',
+        background: 'var(--primary)',
       }}>
         <div style={{ textAlign: 'center', color: '#fff' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
@@ -228,7 +235,7 @@ const InstructorWorkload = () => {
       {
         label: 'Hours per Day',
         data: dailyBreakdown.map((day) => day.hours),
-        backgroundColor: '#2563eb',
+        backgroundColor: '#0D1A63',
       },
     ],
   };
@@ -246,13 +253,13 @@ const InstructorWorkload = () => {
   return (
     <div className="workload-container" style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%)',
-      color: '#1f2937',
+      background: 'var(--primary)',
+      color: '#ffffff',
       fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif',
       padding: 0,
       margin: 0
     }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '1rem' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '1rem 2rem' }}>
         <div ref={cardRef} style={{
           background: 'rgba(255,255,255,0.95)',
           borderRadius: 12,
@@ -268,9 +275,9 @@ const InstructorWorkload = () => {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 18, justifyContent: 'center', flexWrap: 'wrap' }}>
             {instructor && instructor.image ? (
-              <img src={instructor.image} alt="Instructor" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid #2563eb', background: '#fff' }} />
+              <img crossOrigin="anonymous" src={instructor.image} alt="Instructor" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid #0D1A63', background: '#fff' }} />
             ) : (
-              <FaUserCircle style={{ fontSize: 44, color: '#2563eb', background: '#fff', borderRadius: '50%' }} />
+              <FaUserCircle style={{ fontSize: 44, color: '#0D1A63', background: '#fff', borderRadius: '50%' }} />
             )}
             <div>
               <div style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -298,40 +305,17 @@ const InstructorWorkload = () => {
             </div>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
               <button
-                onClick={() => navigate('/admin/faculty-management')}
-                style={{
-                  background: '#fff',
-                  color: '#0f172a',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 10,
-                  padding: '6px 10px',
-                  fontWeight: 600,
-                  fontSize: 12,
-                  boxShadow: '0 2px 8px rgba(15,23,42,0.06)',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-                onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(15,23,42,0.08)'; }}
-                onMouseOut={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(15,23,42,0.06)'; }}
-                title="Back to Faculty Management"
-              >
-                ← Back
-              </button>
-
-              <button
                 onClick={handleDownload}
                 disabled={downloading}
                 style={{
-                  background: downloading ? '#94a3b8' : 'linear-gradient(135deg, #2563eb 0%, #10b981 100%)',
+                  background: downloading ? '#94a3b8' : 'var(--primary)',
                   color: '#fff',
                   border: 'none',
                   borderRadius: 10,
                   padding: '8px 14px',
                   fontWeight: 600,
                   fontSize: 12,
-                  boxShadow: downloading ? 'none' : '0 4px 12px rgba(37,99,235,0.25)',
+                  boxShadow: downloading ? 'none' : '0 4px 12px rgba(13,26,99,0.25)',
                   cursor: downloading ? 'not-allowed' : 'pointer',
                   transition: 'all 0.3s ease',
                   outline: 'none',
@@ -384,9 +368,9 @@ const InstructorWorkload = () => {
               e.currentTarget.style.boxShadow = '0 4px 16px rgba(37,99,235,0.15)';
             }}>
               <h2 style={{ fontSize: '1rem', color: '#374151', marginBottom: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                Total Classes <FaInfoCircle style={{ color: '#2563eb', fontSize: 15 }} />
+                Total Classes <FaInfoCircle style={{ color: '#0D1A63', fontSize: 15 }} />
               </h2>
-              <p style={{ fontSize: '1.6rem', fontWeight: 700, color: '#2563eb', margin: 0 }}>{weeklySummary.totalClasses}</p>
+              <p style={{ fontSize: '1.6rem', fontWeight: 700, color: '#0D1A63', margin: 0 }}>{weeklySummary.totalClasses}</p>
             </div>
             <div className="summary-card" style={{
               background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
@@ -496,7 +480,7 @@ const InstructorWorkload = () => {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', background: 'white', borderRadius: 10, overflow: 'hidden', boxShadow: '0 3px 12px rgba(0,0,0,0.06)', fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)', color: 'white' }}>
+                  <tr style={{ background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)', color: 'white' }}>
                     <th style={{ padding: '10px', textAlign: 'left', fontWeight: '600' }}>Day</th>
                     <th style={{ padding: '10px', textAlign: 'left', fontWeight: '600' }}>Hours</th>
                   </tr>

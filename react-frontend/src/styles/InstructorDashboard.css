@@ -1,6 +1,6 @@
 /* Shared section cards */
 .instructor-card {
-  background: #ffffff;
+  background: var(--card-bg);
   border-radius: 16px;
   border: 1px solid #e2e8f0;
   padding: 20px 22px;
@@ -44,7 +44,7 @@
 
 .section-icon {
   font-size: 18px;
-  color: #0ea5e9;
+  color: #0D1A63;
 }
 
 .section-chip {
@@ -72,16 +72,16 @@
 
 /* Weather */
 .weather-card {
-  border-left: 4px solid #0ea5e9;
+  border-left: 4px solid #0D1A63;
   gap: 18px;
 }
 
 .weather-card .section-icon {
-  color: #0ea5e9;
+  color: #0D1A63;
 }
 
 .weather-current {
-  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%);
   border-radius: 16px;
   padding: 18px;
   color: #ffffff;
@@ -394,7 +394,7 @@
 }
 
 .workload-summary-card {
-  background: #fff;
+  background: var(--card-bg);
   border-radius: 16px;
   border: 1px solid #e2e8f0;
   padding: 18px 20px;
@@ -433,7 +433,7 @@
 }
 
 .workload-summary-card__icon--orange { background: #f97316; }
-.workload-summary-card__icon--sky { background: #0ea5e9; }
+.workload-summary-card__icon--sky { background: #0D1A63; }
 .workload-summary-card__icon--green { background: #10b981; }
 .workload-summary-card__icon--slate { background: #1e293b; }
 
@@ -500,7 +500,7 @@
 .workload-day-row__meter-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(120deg, #0f2c63, #f97316);
+  background: linear-gradient(120deg, #0D1A63, #f97316);
   transition: width 0.3s ease;
 }
 

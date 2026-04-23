@@ -90,7 +90,7 @@ const AdminLogin = () => {
   return (
     <div style={{ 
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-      background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+      background: "#0D1A63",
       minHeight: "100vh",
       display: "flex",
       flexDirection: "column",
@@ -149,9 +149,9 @@ const AdminLogin = () => {
             <p style={{ fontSize: "16px", color: "#64748b", lineHeight: "1.6", marginBottom: "10px" }}>Welcome back, <strong>Admin</strong>!</p>
             <p style={{ fontSize: "14px", color: "#94a3b8", marginBottom: "30px" }}>Redirecting to your dashboard...</p>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginTop: "20px" }}>
-              <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#0f2c63", animation: "bounce 1s infinite" }}></div>
-              <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#0f2c63", animation: "bounce 1s infinite 0.2s" }}></div>
-              <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#0f2c63", animation: "bounce 1s infinite 0.4s" }}></div>
+              <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#0D1A63", animation: "bounce 1s infinite" }}></div>
+              <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#0D1A63", animation: "bounce 1s infinite 0.2s" }}></div>
+              <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#0D1A63", animation: "bounce 1s infinite 0.4s" }}></div>
             </div>
           </div>
         </div>
@@ -160,7 +160,7 @@ const AdminLogin = () => {
       <div className="header1" style={{
         width: "100%",
         height: "80px",
-        background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+        background: "#0D1A63",
         boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)",
         display: "flex",
         alignItems: "center",
@@ -188,7 +188,7 @@ const AdminLogin = () => {
         padding: "20px"
       }}>
         <div className="login-card1" style={{
-          background: "#d4d6dc",
+          background: "var(--card-bg)",
           padding: "50px 40px",
           borderRadius: "20px",
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.15)",
@@ -206,11 +206,11 @@ const AdminLogin = () => {
             left: 0,
             right: 0,
             height: "5px",
-            background: "linear-gradient(90deg, #f97316, #ea580c)"
+              background: "#f97316"
           }}></div>
 
           <img 
-            src="/images/buksuu.png" 
+            src="/images/buksu3.png" 
             alt="System Logo" 
             className="logo"
             style={{
@@ -357,7 +357,7 @@ const AdminLogin = () => {
                 textDecoration: "none",
                 position: "relative",
                 overflow: "hidden",
-                background: "linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)",
+                background: "#0D1A63",
                 color: "white",
                 boxShadow: "0 8px 20px rgba(15, 44, 99, 0.3)"
               }}
@@ -395,7 +395,7 @@ const AdminLogin = () => {
                 position: "relative",
                 overflow: "hidden",
                 width: "100%",
-                background: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
+                background: "#f97316",
                 color: "white",
                 boxShadow: "0 8px 20px rgba(249, 115, 22, 0.3)"
               }}

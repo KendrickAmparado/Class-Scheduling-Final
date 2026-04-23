@@ -2,7 +2,7 @@
 
 /* Schedule Page */
 .schedule-page {
-  background: linear-gradient(135deg, #0f2c63 0%, #f97316 100%);
+  background: linear-gradient(135deg, #0D1A63 0%, #f97316 100%);
   min-height: 100vh;
 }
 
@@ -17,7 +17,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  background: var(--card-bg);
   padding: 20px 30px;
   border-radius: 15px;
   margin-bottom: 20px;
@@ -85,7 +85,7 @@
 .schedule-filter {
   margin: 20px 0;
   text-align: center;
-  background: white;
+  background: var(--card-bg);
   padding: 20px;
   border-radius: 10px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
@@ -111,10 +111,10 @@
 
 .filter-dropdown {
   padding: 10px 15px;
-  border: 2px solid #0f2c63;
+  border: 2px solid #0D1A63;
   border-radius: 8px;
-  background: white;
-  color: #0f2c63;
+  background: var(--card-bg);
+  color: #0D1A63;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -123,7 +123,7 @@
 
 .filter-dropdown:focus {
   outline: none;
-  border-color: #1e40af;
+  border-color: #0D1A63;
   box-shadow: 0 0 0 3px rgba(31, 81, 255, 0.1);
 }
 
@@ -136,7 +136,7 @@
   max-height: 430px;
   overflow-y: auto;
   overflow-x: auto;
-  background: white;
+  background: var(--card-bg);
   border-radius: 15px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   width: auto;
@@ -170,7 +170,7 @@
 }
 
 .day-group-header {
-  background: linear-gradient(135deg, #0f2c63 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%);
   color: white;
   padding: 15px 20px;
   margin: 0 0 10px 0;
@@ -196,7 +196,7 @@
 }
 
 .schedule-table th {
-  background: linear-gradient(135deg, #0f2c63 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%);
   color: white;
   padding: 15px 10px;
   text-align: center;
@@ -227,7 +227,7 @@
   max-width: none;
   position: relative;
   vertical-align: top;
-  background: #ffffff;
+  background: var(--card-bg);
   transition: background-color 0.2s ease;
 }
 
@@ -247,14 +247,14 @@
 
 /* Empty cell styling */
 .schedule-table td:empty {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid #f1f5f9;
   min-height: 60px;
 }
 
 /* Ensure clean empty cells */
 .schedule-table td:not(.subject-cell):not(.day-column):not(.time-column) {
-  background: #ffffff;
+  background: var(--card-bg);
   border: 1px solid #f1f5f9;
   min-height: 60px;
   vertical-align: top;
@@ -287,9 +287,9 @@
 
 .subject-cell {
   background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-  color: #1e40af;
+  color: #0D1A63;
   font-weight: 600;
-  border-left: 4px solid #3b82f6;
+  border-left: 4px solid #0D1A63;
   cursor: pointer;
   transition: all 0.3s ease;
   position: relative;
@@ -324,7 +324,7 @@
 }
 
 .subject-cell small {
-  color: #1e40af;
+  color: #0D1A63;
   font-size: 12px;
   font-style: italic;
 }

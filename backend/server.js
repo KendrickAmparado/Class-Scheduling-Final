@@ -27,6 +27,7 @@ import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import passwordResetRoutes from './routes/passwordResetRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
+import imageProxyRoutes from './routes/imageProxy.js';
 import adminMessageRoutes from './routes/adminMessageRoutes.js';
 import mvccScheduleRoutes from './routes/mvccScheduleRoutes.js';
 import mvccSectionRoutes from './routes/mvccSectionRoutes.js';
@@ -125,6 +126,9 @@ const uploadLimiter = rateLimit({
 
 // Apply general API rate limiting to all routes
 app.use('/api/', apiLimiter);
+
+// Image proxy route (no rate limiter here; rely on global limits)
+app.use('/api', imageProxyRoutes);
 
 // Apply stricter rate limiting to write operations
 app.use('/api/schedule', writeLimiter);

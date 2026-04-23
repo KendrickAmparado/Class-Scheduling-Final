@@ -102,7 +102,7 @@ const VersionConflictModal = ({ show, onReload, onClose }) => {
               padding: '10px 20px',
               border: 'none',
               borderRadius: '8px',
-              background: '#3b82f6',
+              background: '#0D1A63',
               color: '#ffffff',
               fontWeight: 600,
               cursor: 'pointer',

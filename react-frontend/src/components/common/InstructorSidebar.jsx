@@ -114,7 +114,7 @@ const InstructorSidebar = ({ isOpen, onClose }) => {
         className="sidebar"
         style={{
           width: isMobile ? '280px' : '250px',
-          background: 'linear-gradient(135deg, #0f2c63 60%, #ea580c 100%)',
+          background: '#0D1A63',
           color: 'white',
           display: 'flex',
           flexDirection: 'column',

@@ -207,7 +207,7 @@ const InstructorSettings = () => {
           >
             {/* Header Section */}
             <div style={{
-              background: '#ffffff',
+              background: '#f2f2f2',
               borderRadius: '12px',
               padding: '20px 24px',
               marginBottom: '28px',
@@ -242,7 +242,7 @@ const InstructorSettings = () => {
                 </h2>
               </div>
               <p style={{ 
-                color: 'rgba(255,255,255,0.95)', 
+                color: 'rgba(0, 0, 0, 0.95)', 
                 fontSize: '14px', 
                 margin: 0,
                 fontWeight: '500'

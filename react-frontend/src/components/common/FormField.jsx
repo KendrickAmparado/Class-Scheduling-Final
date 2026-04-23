@@ -103,7 +103,7 @@ const FormField = ({
             outline: 'none',
           }}
           onFocus={(e) => {
-            e.currentTarget.style.borderColor = displayError ? '#ef4444' : '#3b82f6';
+            e.currentTarget.style.borderColor = displayError ? '#ef4444' : '#0D1A63';
           }}
           onBlur={(e) => {
             e.currentTarget.style.borderColor = displayError ? '#ef4444' : '#e5e7eb';

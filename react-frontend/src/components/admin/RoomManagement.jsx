@@ -391,7 +391,7 @@ const RoomManagement = () => {
                       alignItems: 'center',
                       gap: '8px',
                       padding: '10px 18px',
-                      background: '#0f2c63',
+                      background: '#0D1A63',
                       color: 'white',
                       border: 'none',
                       borderRadius: '10px',
@@ -409,7 +409,7 @@ const RoomManagement = () => {
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.background = '#0f2c63';
+                      e.currentTarget.style.background = '#0D1A63';
                       e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 44, 99, 0.2)';
                     }}
                   >
@@ -465,14 +465,14 @@ const RoomManagement = () => {
                     fontWeight: '600',
                     cursor: 'pointer',
                     minWidth: '160px',
-                    background: '#fff',
+                    background: 'var(--card-bg)',
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
                     outline: 'none',
                     color: '#1e293b'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 4px rgba(37, 99, 235, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-2px)';
                   }}
@@ -504,7 +504,7 @@ const RoomManagement = () => {
                     color: '#1e293b'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 4px rgba(37, 99, 235, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-2px)';
                   }}
@@ -540,7 +540,7 @@ const RoomManagement = () => {
                     color: '#1e293b'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 4px rgba(37, 99, 235, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-2px)';
                   }}
@@ -619,7 +619,7 @@ const RoomManagement = () => {
                       onMouseEnter={(e) => {
                         e.currentTarget.style.transform = 'translateY(-4px)';
                         e.currentTarget.style.boxShadow = '0 12px 32px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(37, 99, 235, 0.2)';
-                        e.currentTarget.style.borderColor = '#3b82f6';
+                        e.currentTarget.style.borderColor = '#0D1A63';
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.transform = 'translateY(0)';
@@ -645,7 +645,7 @@ const RoomManagement = () => {
                           width: '48px',
                           height: '48px',
                           borderRadius: '12px',
-                          background: '#0f2c63',
+                          background: '#0D1A63',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -715,7 +715,7 @@ const RoomManagement = () => {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            color: '#3b82f6',
+                            color: '#0D1A63',
                             cursor: 'pointer',
                             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                             boxShadow: '0 2px 6px rgba(59, 130, 246, 0.1)'
@@ -815,7 +815,7 @@ const RoomManagement = () => {
               <h3 style={{ 
                 fontSize: '20px', 
                 fontWeight: '700', 
-                color: '#0f2c63', 
+                color: '#0D1A63', 
                 margin: 0
               }}>Add New Room</h3>
               <button
@@ -862,7 +862,7 @@ const RoomManagement = () => {
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-1px)';
                   }}
@@ -902,7 +902,7 @@ const RoomManagement = () => {
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-1px)';
                   }}
@@ -940,7 +940,7 @@ const RoomManagement = () => {
                     outline: 'none'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-1px)';
                   }}
@@ -992,7 +992,7 @@ const RoomManagement = () => {
                   disabled={addLoading}
                   style={{ 
                     padding: '10px 20px',
-                    background: '#0f2c63',
+                    background: '#0D1A63',
                     color: 'white',
                     border: 'none',
                     borderRadius: '8px',
@@ -1012,7 +1012,7 @@ const RoomManagement = () => {
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.background = '#0f2c63';
+                    e.currentTarget.style.background = '#0D1A63';
                     e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 44, 99, 0.2)';
                   }}
                 >
@@ -1058,7 +1058,7 @@ const RoomManagement = () => {
               <h3 style={{ 
                 fontSize: '20px', 
                 fontWeight: '700', 
-                color: '#0f2c63', 
+                color: '#0D1A63', 
                 margin: 0
               }}>Edit Room Details</h3>
               <button
@@ -1104,7 +1104,7 @@ const RoomManagement = () => {
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-1px)';
                   }}
@@ -1143,7 +1143,7 @@ const RoomManagement = () => {
                     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-1px)';
                   }}
@@ -1181,7 +1181,7 @@ const RoomManagement = () => {
                     outline: 'none'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#2563eb';
+                    e.target.style.borderColor = '#0D1A63';
                     e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)';
                     e.target.style.transform = 'translateY(-1px)';
                   }}
@@ -1233,7 +1233,7 @@ const RoomManagement = () => {
                   disabled={editLoading}
                   style={{ 
                     padding: '10px 20px',
-                    background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+                    background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
                     color: 'white',
                     border: 'none',
                     borderRadius: '8px',
@@ -1395,7 +1395,7 @@ const RoomManagement = () => {
                 onClick={() => setConflictError({ show: false, message: '' })}
                 style={{
                   padding: '12px 24px',
-                  background: '#3b82f6',
+                  background: '#0D1A63',
                   color: 'white',
                   border: 'none',
                   borderRadius: '10px',
@@ -1406,12 +1406,12 @@ const RoomManagement = () => {
                   boxShadow: '0 2px 8px rgba(59, 130, 246, 0.2)',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#2563eb';
+                  e.currentTarget.style.background = '#0D1A63';
                   e.currentTarget.style.transform = 'scale(1.05)';
                   e.currentTarget.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.35)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#3b82f6';
+                  e.currentTarget.style.background = '#0D1A63';
                   e.currentTarget.style.transform = 'scale(1)';
                   e.currentTarget.style.boxShadow = '0 2px 8px rgba(59, 130, 246, 0.2)';
                 }}

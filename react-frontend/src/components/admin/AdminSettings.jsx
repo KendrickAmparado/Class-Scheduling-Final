@@ -117,8 +117,8 @@ const AdminSettings = () => {
       title: 'Activity Logs',
       description: 'View and manage comprehensive system activity logs, track user actions, monitor audit trails, and analyze system events for security and compliance purposes',
       icon: faClipboardList,
-      color: '#0f2c63',
-      bgGradient: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+      color: '#0D1A63',
+      bgGradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
       action: () => navigate('/admin/activity-logs'),
     },
     {
@@ -126,8 +126,8 @@ const AdminSettings = () => {
       title: 'Change Password',
       description: 'Request a password reset link to be sent to your email address. The email will be registered as your admin email if not already set.',
       icon: faKey,
-      color: '#f97316',
-      bgGradient: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+      color: '#0D1A63',
+      bgGradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
       action: () => setShowPasswordResetModal(true),
     },
   ];
@@ -415,7 +415,7 @@ const AdminSettings = () => {
               fontWeight: '800', 
               color: '#1e293b', 
               letterSpacing: '-0.6px', 
-              background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)', 
+              background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)', 
               WebkitBackgroundClip: 'text', 
               WebkitTextFillColor: 'transparent', 
               backgroundClip: 'text' 
@@ -475,7 +475,7 @@ const AdminSettings = () => {
                 <div
                   style={{
                     height: '80px',
-                    background: `linear-gradient(135deg, ${option.color} 0%, #1e40af 100%)`,
+                    background: `linear-gradient(135deg, ${option.color} 0%, #0D1A63 100%)`,
                     position: 'relative',
                     overflow: 'hidden',
                   }}
@@ -563,7 +563,7 @@ const AdminSettings = () => {
                       option.action();
                     }}
                     style={{
-                      background: `linear-gradient(135deg, ${option.color} 0%, #1e40af 100%)`,
+                      background: `linear-gradient(135deg, ${option.color} 0%, #0D1A63 100%)`,
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '10px',
@@ -650,10 +650,9 @@ const AdminSettings = () => {
                 <ul style={{ margin: 0, paddingLeft: '0', lineHeight: '1.7', fontSize: '14px', listStyle: 'none', display: 'grid', gap: '12px' }}>
                   <li style={{ 
                     position: 'relative', 
-                    paddingLeft: '24px', 
                     fontWeight: '400', 
                     color: '#475569',
-                    padding: '10px 14px',
+                    padding: '10px 14px 10px 44px',
                     background: 'rgba(15, 44, 99, 0.03)',
                     borderRadius: '10px',
                     transition: 'all 0.2s ease',
@@ -670,21 +669,21 @@ const AdminSettings = () => {
                     <span style={{ 
                       position: 'absolute', 
                       left: '14px', 
-                      top: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
                       width: '6px',
                       height: '6px',
                       borderRadius: '50%',
-                      background: '#0f2c63',
+                      background: '#0D1A63',
                       boxShadow: '0 0 0 2px rgba(15, 44, 99, 0.1)',
                     }} />
                     Activity logs provide comprehensive tracking of all system changes and user actions
                   </li>
                   <li style={{ 
                     position: 'relative', 
-                    paddingLeft: '24px', 
                     fontWeight: '400', 
                     color: '#475569',
-                    padding: '10px 14px',
+                    padding: '10px 14px 10px 44px',
                     background: 'rgba(15, 44, 99, 0.03)',
                     borderRadius: '10px',
                     transition: 'all 0.2s ease',
@@ -701,21 +700,21 @@ const AdminSettings = () => {
                     <span style={{ 
                       position: 'absolute', 
                       left: '14px', 
-                      top: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
                       width: '6px',
                       height: '6px',
                       borderRadius: '50%',
-                      background: '#0f2c63',
+                      background: '#0D1A63',
                       boxShadow: '0 0 0 2px rgba(15, 44, 99, 0.1)',
                     }} />
                     Monitor audit trails for security compliance and system integrity verification
                   </li>
                   <li style={{ 
                     position: 'relative', 
-                    paddingLeft: '24px', 
                     fontWeight: '400', 
                     color: '#475569',
-                    padding: '10px 14px',
+                    padding: '10px 14px 10px 44px',
                     background: 'rgba(15, 44, 99, 0.03)',
                     borderRadius: '10px',
                     transition: 'all 0.2s ease',
@@ -732,21 +731,21 @@ const AdminSettings = () => {
                     <span style={{ 
                       position: 'absolute', 
                       left: '14px', 
-                      top: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
                       width: '6px',
                       height: '6px',
                       borderRadius: '50%',
-                      background: '#0f2c63',
+                      background: '#0D1A63',
                       boxShadow: '0 0 0 2px rgba(15, 44, 99, 0.1)',
                     }} />
                     Track detailed event history including timestamps, user identities, and action types
                   </li>
                   <li style={{ 
                     position: 'relative', 
-                    paddingLeft: '24px', 
                     fontWeight: '400', 
                     color: '#475569',
-                    padding: '10px 14px',
+                    padding: '10px 14px 10px 44px',
                     background: 'rgba(15, 44, 99, 0.03)',
                     borderRadius: '10px',
                     transition: 'all 0.2s ease',
@@ -763,11 +762,12 @@ const AdminSettings = () => {
                     <span style={{ 
                       position: 'absolute', 
                       left: '14px', 
-                      top: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
                       width: '6px',
                       height: '6px',
                       borderRadius: '50%',
-                      background: '#0f2c63',
+                      background: '#0D1A63',
                       boxShadow: '0 0 0 2px rgba(15, 44, 99, 0.1)',
                     }} />
                     Export and analyze logs for reporting and troubleshooting purposes

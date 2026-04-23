@@ -12,7 +12,7 @@ const EmptyState = ({
 }) => {
   return (
     <div style={{
-      background: '#fff',
+      background: 'var(--card-bg)',
       padding: '60px 30px',
       borderRadius: '18px',
       boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -52,7 +52,7 @@ const EmptyState = ({
           onClick={onAction}
           style={{
             padding: '12px 24px',
-            background: 'linear-gradient(135deg, #0f2c63 0%, #f97316 100%)',
+            background: 'linear-gradient(135deg, #0D1A63 0%, #f97316 100%)',
             color: '#ffffff',
             border: 'none',
             borderRadius: '10px',

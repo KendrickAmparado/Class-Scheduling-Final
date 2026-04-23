@@ -102,7 +102,7 @@ const InstructorSignup = () => {
       strengthColor = '#f59e0b';
     } else if (score <= 5) {
       strengthText = 'Good';
-      strengthColor = '#3b82f6';
+      strengthColor = '#0D1A63';
     } else {
       strengthText = 'Strong';
       strengthColor = '#10b981';
@@ -157,7 +157,7 @@ const InstructorSignup = () => {
           id: formData.email,
           password: formData.password,
           name: `${formData.firstname} ${formData.lastname}`,
-          iconURL: window.location.origin + '/images/buksuu.png'
+          iconURL: window.location.origin + '/images/buksu1.jpg'
         });
         
         // Store the credential
@@ -258,7 +258,7 @@ const InstructorSignup = () => {
   return (
     <div style={{ 
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-      background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+      background: "var(--primary)",
       minHeight: "100vh",
       display: "flex",
       flexDirection: "column"
@@ -266,7 +266,7 @@ const InstructorSignup = () => {
       <div className="header2" style={{
         width: "100%",
         height: "80px",
-        background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+        background: "var(--primary)",
         boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)",
         display: "flex",
         alignItems: "center",
@@ -294,7 +294,7 @@ const InstructorSignup = () => {
         padding: "20px"
       }}>
         <div className="login-card2" style={{
-          background: "#d4d6dc",
+          background: "var(--card-bg)",
           padding: "50px 40px",
           borderRadius: "20px",
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.15)",
@@ -312,11 +312,11 @@ const InstructorSignup = () => {
             left: 0,
             right: 0,
             height: "5px",
-            background: "linear-gradient(90deg, #f97316, #ea580c)"
+            background: "#f97316"
           }}></div>
 
           <img 
-            src="/images/buksuu.png" 
+            src="/images/buksu3.png" 
             alt="System Logo" 
             className="logo2"
             style={{
@@ -510,7 +510,7 @@ const InstructorSignup = () => {
                       alignItems: 'center',
                       gap: '8px',
                       padding: '10px 16px',
-                      background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+                      background: '#0D1A63',
                       color: 'white',
                       border: 'none',
                       borderRadius: '10px',
@@ -617,7 +617,7 @@ const InstructorSignup = () => {
                 textDecoration: "none",
                 position: "relative",
                 overflow: "hidden",
-                background: loading ? "#6b7280" : "linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)",
+                background: loading ? "#6b7280" : "#0D1A63",
                 color: "white",
                 boxShadow: "0 8px 20px rgba(15, 44, 99, 0.3)",
                 opacity: loading ? 0.7 : 1
@@ -741,7 +741,7 @@ const InstructorSignup = () => {
               onClick={handleModalClose}
               style={{
                 padding: "14px 32px",
-                background: "linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)",
+                background: "#0D1A63",
                 color: "white",
                 border: "none",
                 borderRadius: "12px",

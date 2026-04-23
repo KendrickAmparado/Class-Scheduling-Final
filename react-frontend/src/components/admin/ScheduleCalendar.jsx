@@ -62,7 +62,7 @@ const ScheduleCalendar = () => {
   const courseDetails = {
     bsit: {
       name: 'Bachelor of Science in Information Technology',
-      gradient: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+      gradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
       icon: faGraduationCap
     },
     'bsemc-dat': {
@@ -143,6 +143,13 @@ const ScheduleCalendar = () => {
   
     if (!trimmedName) {
       setSectionErrorMessage('Section name cannot be empty.');
+      return;
+    }
+
+    // Only allow single alphabetic characters for section names (A, B, C, ...)
+    const validSectionRegex = /^[A-Za-z]$/;
+    if (!validSectionRegex.test(trimmedName)) {
+      setSectionErrorMessage('Section must be a single letter (A, B, C...).');
       return;
     }
   
@@ -231,7 +238,7 @@ const ScheduleCalendar = () => {
             </div>
           ) : sections.length === 0 ? (
             <div style={{
-              background: '#fff',
+              background: 'var(--card-bg)',
               padding: '60px 30px',
               borderRadius: '18px',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -266,7 +273,7 @@ const ScheduleCalendar = () => {
               {/* Sections Sidebar */}
               <div
                 style={{
-                  background: '#fff',
+                  background: 'var(--card-bg)',
                   padding: '24px',
                   borderRadius: '18px',
                   boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -306,7 +313,7 @@ const ScheduleCalendar = () => {
                       onClick={() => setSelectedSection(section)}
                       style={{
                         background: selectedSection?._id === section._id ? '#eff6ff' : '#f9fafb',
-                        border: selectedSection?._id === section._id ? '2px solid #3b82f6' : '2px solid transparent',
+                        border: selectedSection?._id === section._id ? '2px solid #0D1A63' : '2px solid transparent',
                         padding: '16px',
                         borderRadius: '12px',
                         cursor: 'pointer',
@@ -383,7 +390,7 @@ const ScheduleCalendar = () => {
               {/* Schedule Table */}
               <div
                 style={{
-                  background: '#fff',
+                  background: 'var(--card-bg)',
                   padding: '30px',
                   borderRadius: '18px',
                   boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -415,7 +422,7 @@ const ScheduleCalendar = () => {
                           onClick={downloadSchedule}
                           style={{
                             padding: '12px 20px',
-                            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                            background: 'linear-gradient(135deg, #0D1A63 0%, #1d4ed8 100%)',
                             color: 'white',
                             border: 'none',
                             borderRadius: '10px',
@@ -458,7 +465,7 @@ const ScheduleCalendar = () => {
                     <div style={{ overflowX: 'auto' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
-                          <tr style={{ background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)', color: 'white' }}>
+                          <tr style={{ background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)', color: 'white' }}>
                             <th style={{ padding: '12px', textAlign: 'left', fontWeight: '700', fontSize: '13px' }}>Day</th>
                             <th style={{ padding: '12px', textAlign: 'left', fontWeight: '700', fontSize: '13px' }}>Time</th>
                             <th style={{ padding: '12px', textAlign: 'left', fontWeight: '700', fontSize: '13px' }}>Subject</th>
@@ -515,7 +522,7 @@ const ScheduleCalendar = () => {
                                   <tr key={`${dayGroup.label}-${timeIndex}-${schedule._id}`} style={{ borderBottom: '1px solid #e5e7eb' }}>
                                     <td style={{ padding: '12px', color: '#374151', fontWeight: '500' }}>{dayGroup.label}</td>
                                     <td style={{ padding: '12px', color: '#374151' }}>{schedule.time}</td>
-                                    <td style={{ padding: '12px', color: '#1e40af', fontWeight: '600' }}>{schedule.subject}</td>
+                                    <td style={{ padding: '12px', color: '#0D1A63', fontWeight: '600' }}>{schedule.subject}</td>
                                     <td style={{ padding: '12px', color: '#374151' }}>{schedule.instructor}</td>
                                     <td style={{ padding: '12px', color: '#374151', fontStyle: 'italic' }}>{schedule.room}</td>
                                   </tr>
@@ -615,7 +622,9 @@ const ScheduleCalendar = () => {
                       placeholder="e.g., A, B, C"
                       value={newSectionName}
                       onChange={(e) => {
-                        setNewSectionName(e.target.value);
+                        // Actively block non-letters: force uppercase, remove non A-Z, limit to 1 char
+                        const filtered = (e.target.value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0,1);
+                        setNewSectionName(filtered);
                         if (sectionErrorMessage) setSectionErrorMessage('');
                       }}
                       disabled={addingSection}

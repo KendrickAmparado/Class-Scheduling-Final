@@ -19,9 +19,9 @@ const ScheduleManagement = () => {
       name: 'BS Information Technology',
       shortName: 'BSIT',
       icon: faGraduationCap,
-      gradient: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
-      bgGradient: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%)',
-      color: '#0f2c63',
+      gradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
+      bgGradient: 'linear-gradient(135deg, #0D1A63 0%, #1e3a72 20%, #2d4a81 40%)',
+      color: '#0D1A63',
       lightColor: '#e0e7ff',
     },
     {
@@ -238,13 +238,6 @@ const ScheduleManagement = () => {
                         color: '#1e293b',
                       }}>
                         {year.label}
-                      </div>
-                      <div style={{
-                        fontSize: '12px',
-                        color: '#64748b',
-                        fontWeight: '500',
-                      }}>
-                        {year.description}
                       </div>
                     </div>
                   </button>

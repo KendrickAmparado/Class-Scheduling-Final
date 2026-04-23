@@ -92,7 +92,8 @@ export const forgotPassword = async (req, res) => {
       host: 'smtp.gmail.com',
       port: 587,
       secure: false,
-      auth: { user: process.env.EMAIL_USER, pass: emailPass }
+      auth: { user: process.env.EMAIL_USER, pass: emailPass },
+      tls: { rejectUnauthorized: false },
     });
 
     try {
@@ -109,19 +110,19 @@ export const forgotPassword = async (req, res) => {
       subject: 'Password Reset Request',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h2 style="color: #0f2c63;">Password Reset Request</h2>
+          <h2 style="color: #0D1A63;">Password Reset Request</h2>
           <p>You have requested to reset your password for the Class Scheduling System.</p>
           <p>Click the button below to reset your password:</p>
           <div style="text-align: center; margin: 30px 0;">
             <a href="${resetLink}" 
-               style="background: linear-gradient(135deg, #0f2c63 0%, #f97316 100%); 
+               style="background: #0D1A63; 
                       color: white; padding: 15px 30px; text-decoration: none; 
                       border-radius: 8px; display: inline-block; font-weight: 600;">
               Reset Password
             </a>
           </div>
           <p style="color: #666; font-size: 14px;">
-            Or copy and paste this link: <a href="${resetLink}" style="color: #0f2c63; word-break: break-all;">${resetLink}</a>
+            Or copy and paste this link: <a href="${resetLink}" style="color: #0D1A63; word-break: break-all;">${resetLink}</a>
           </p>
           <p style="color: #666; font-size: 14px;">This link will expire in 1 hour.</p>
         </div>
@@ -224,7 +225,8 @@ export const testEmail = async (req, res) => {
       host: 'smtp.gmail.com',
       port: 587,
       secure: false,
-      auth: { user: process.env.EMAIL_USER, pass: emailPass }
+      auth: { user: process.env.EMAIL_USER, pass: emailPass },
+      tls: { rejectUnauthorized: false },
     });
 
     await transporter.verify();

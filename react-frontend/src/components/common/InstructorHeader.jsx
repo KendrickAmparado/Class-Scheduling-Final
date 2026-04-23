@@ -66,7 +66,7 @@ const InstructorHeader = ({ onMenuClick }) => {
   
   return (
     <header className="top-header" style={{
-      background: 'linear-gradient(135deg, #0f2c63 45%, #f97316 100%)',
+      background: '#0D1A63',
       padding: isMobile ? '18px 20px' : '26px 40px',
       display: 'flex',
       justifyContent: 'space-between',
@@ -289,7 +289,7 @@ const InstructorHeader = ({ onMenuClick }) => {
             }}
           />
           <img
-            src="/images/buksuu.png"
+            src="/images/buksu2.png"
             alt="Buksu Logo"
             className="header-logo"
             style={{
@@ -321,7 +321,7 @@ const InstructorHeader = ({ onMenuClick }) => {
             left: 0,
             right: 0,
             padding: '16px 20px',
-            background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 50%, #f97316 100%)',
+            background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 50%, #f97316 100%)',
             borderBottom: '3px solid rgba(255, 255, 255, 0.25)',
             display: 'block',
             zIndex: 1000,

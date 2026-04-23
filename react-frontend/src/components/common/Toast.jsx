@@ -23,7 +23,7 @@ const Toast = ({ message, type = 'success', duration = 3000, onClose }) => {
     success: { bg: '#10b981', icon: '#ffffff', border: '#059669' },
     error: { bg: '#ef4444', icon: '#ffffff', border: '#dc2626' },
     warning: { bg: '#f59e0b', icon: '#ffffff', border: '#d97706' },
-    info: { bg: '#3b82f6', icon: '#ffffff', border: '#2563eb' },
+    info: { bg: '#0D1A63', icon: '#ffffff', border: '#0D1A63' },
   };
 
   const color = colors[type] || colors.success;

@@ -796,16 +796,7 @@ const InstructorDashboard = () => {
                 <FontAwesomeIcon icon={faListCheck} style={{ color: '#f97316' }} />
                 My To-Do List
               </h3>
-              <span style={{ 
-                background: '#0f2c63', 
-                color: 'white', 
-                padding: '4px 12px', 
-                borderRadius: '20px', 
-                fontSize: '12px', 
-                fontWeight: '600' 
-              }}>
-                {todos.filter(t => !t.completed).length} pending
-              </span>
+              {/* no badge */}
             </div>
 
             {/* Add Todo Input */}

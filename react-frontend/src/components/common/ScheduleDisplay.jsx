@@ -67,7 +67,7 @@ const ScheduleDisplay = ({
           onClick={() => onScheduleClick && onScheduleClick(schedule)}
           style={{
             background: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
-            border: '1px solid #3b82f6',
+            border: '1px solid #0D1A63',
             borderRadius: '8px',
             padding: '12px',
             margin: '4px',
@@ -75,7 +75,7 @@ const ScheduleDisplay = ({
             transition: 'all 0.3s ease'
           }}
         >
-          <div className="schedule-time" style={{ fontWeight: '600', color: '#1e40af', marginBottom: '4px' }}>
+          <div className="schedule-time" style={{ fontWeight: '600', color: '#0D1A63', marginBottom: '4px' }}>
             <FontAwesomeIcon icon={faClock} style={{ marginRight: '6px', fontSize: '12px' }} />
             {formatTime(schedule.time)}
           </div>
@@ -167,7 +167,7 @@ const ScheduleDisplay = ({
           {showSection && <col style={{ width: '160px' }} />}
         </colgroup>
         <thead>
-          <tr style={{ background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)' }}>
+          <tr style={{ background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)' }}>
             <th style={{ padding: '12px', color: 'white', textAlign: 'left', whiteSpace: 'nowrap' }}>Time</th>
             <th style={{ padding: '12px', color: 'white', textAlign: 'left' }}>Subject</th>
             {showInstructor && (
@@ -182,7 +182,7 @@ const ScheduleDisplay = ({
         <tbody>
           {standardizedSchedules.map((schedule) => (
             <tr key={schedule.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-              <td style={{ padding: '12px', fontWeight: '600', color: '#1e40af', whiteSpace: 'nowrap' }}>
+              <td style={{ padding: '12px', fontWeight: '600', color: '#0D1A63', whiteSpace: 'nowrap' }}>
                 {formatTime(schedule.time)}
               </td>
               <td style={{ padding: '12px', fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -227,7 +227,7 @@ const ScheduleDisplay = ({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <span style={{ fontWeight: '600', color: '#1e40af' }}>
+              <span style={{ fontWeight: '600', color: '#0D1A63' }}>
                 {formatTime(schedule.time)}
               </span>
               <span style={{ marginLeft: '12px', fontWeight: '500' }}>

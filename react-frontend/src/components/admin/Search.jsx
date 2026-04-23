@@ -184,7 +184,7 @@ const Search = () => {
           <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>Search Results</h2>
           <p style={{ margin: '0 0 24px 0', color: '#ffffff', fontSize: '14px', fontWeight: '500' }}>Search query: <strong>"{q}"</strong></p>
           {loading && (
-            <div style={{ marginTop: '16px', padding: '12px', background: '#f0f9ff', borderRadius: '8px', color: '#0f2c63', fontWeight: '500' }}>
+            <div style={{ marginTop: '16px', padding: '12px', background: '#f0f9ff', borderRadius: '8px', color: '#0D1A63', fontWeight: '500' }}>
               Loading search results...
             </div>
           )}
@@ -197,7 +197,7 @@ const Search = () => {
                     alignItems: 'center',
                     gap: '8px',
                     padding: '12px 20px',
-                    background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+                    background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
                     color: '#fff',
                     border: 'none',
                     borderRadius: '10px',
@@ -223,7 +223,7 @@ const Search = () => {
             )}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
-            <div style={{ background: '#fff', borderRadius: 12, padding: 16, borderLeft: '5px solid #f97316' }}>
+            <div style={{ background: 'var(--card-bg)', borderRadius: 12, padding: 16, borderLeft: '5px solid #f97316' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#1f2937', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <FontAwesomeIcon icon={faDoorOpen}/> Rooms ({pagination.rooms.total || counts.rooms})
@@ -245,11 +245,11 @@ const Search = () => {
                           alignItems: 'center',
                           cursor: 'pointer',
                           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                          background: '#fff'
+                          background: 'var(--card-bg)'
                         }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.background = '#f0f9ff';
-                          e.currentTarget.style.borderColor = '#0f2c63';
+                          e.currentTarget.style.borderColor = '#0D1A63';
                           e.currentTarget.style.transform = 'translateX(4px)';
                           e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 44, 99, 0.1)';
                         }}
@@ -293,7 +293,7 @@ const Search = () => {
                           padding: '6px 12px',
                           borderRadius: '6px',
                           border: 'none',
-                          background: pagination.rooms.hasPrev ? '#0f2c63' : '#e5e7eb',
+                          background: pagination.rooms.hasPrev ? '#0D1A63' : '#e5e7eb',
                           color: pagination.rooms.hasPrev ? 'white' : '#9ca3af',
                           fontSize: '12px',
                           cursor: pagination.rooms.hasPrev ? 'pointer' : 'not-allowed'
@@ -351,7 +351,7 @@ const Search = () => {
                         }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.background = '#f0f9ff';
-                          e.currentTarget.style.borderColor = '#0f2c63';
+                          e.currentTarget.style.borderColor = '#0D1A63';
                           e.currentTarget.style.transform = 'translateX(4px)';
                           e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 44, 99, 0.1)';
                         }}
@@ -419,7 +419,7 @@ const Search = () => {
                           padding: '6px 12px',
                           borderRadius: '6px',
                           border: 'none',
-                          background: pagination.instructors.hasPrev ? '#0f2c63' : '#e5e7eb',
+                          background: pagination.instructors.hasPrev ? '#0D1A63' : '#e5e7eb',
                           color: pagination.instructors.hasPrev ? 'white' : '#9ca3af',
                           fontSize: '12px',
                           cursor: pagination.instructors.hasPrev ? 'pointer' : 'not-allowed'
@@ -486,7 +486,7 @@ const Search = () => {
                         }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.background = '#f0f9ff';
-                          e.currentTarget.style.borderColor = '#0f2c63';
+                          e.currentTarget.style.borderColor = '#0D1A63';
                           e.currentTarget.style.transform = 'translateX(4px)';
                           e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 44, 99, 0.1)';
                         }}
@@ -543,7 +543,7 @@ const Search = () => {
                           padding: '6px 12px',
                           borderRadius: '6px',
                           border: 'none',
-                          background: pagination.schedules.hasPrev ? '#0f2c63' : '#e5e7eb',
+                          background: pagination.schedules.hasPrev ? '#0D1A63' : '#e5e7eb',
                           color: pagination.schedules.hasPrev ? 'white' : '#9ca3af',
                           fontSize: '12px',
                           cursor: pagination.schedules.hasPrev ? 'pointer' : 'not-allowed'

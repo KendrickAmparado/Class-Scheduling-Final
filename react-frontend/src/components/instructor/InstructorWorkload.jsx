@@ -50,7 +50,7 @@ const InstructorWorkload = () => {
       {
         label: 'Hours per Day',
         data: dailyBreakdown.map((day) => day.hours),
-        backgroundColor: '#2563eb',
+        backgroundColor: '#0D1A63',
       },
     ],
   };

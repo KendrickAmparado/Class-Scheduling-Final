@@ -18,6 +18,8 @@ import jsPDF from 'jspdf';
 import XLSX from 'xlsx-js-style';
 import { generateSystemBarcode, generateSystemBarcodeData } from '../../utils/barcodeGenerator.js';
 import { generateDocumentId } from '../../services/documentService.js';
+import { buildStyledExcelPreviewHtml } from '../../utils/excelPreview.js';
+import { useDocumentPreview } from '../../hooks/useDocumentPreview.js';
 
 const ActivityLogs = () => {
   const [alerts, setAlerts] = useState([]);
@@ -229,6 +231,15 @@ const ActivityLogs = () => {
   const formatAlertType = (type) => {
     return type.replace(/-/g, ' ').toUpperCase();
   };
+  const {
+    previewUrl,
+    previewType,
+    previewDownloadUrl,
+    openPreview,
+    clearPreview,
+    scheduleCleanupAfterDownload,
+  } = useDocumentPreview();
+
 
   const exportActivityLogsToPDF = async () => {
     try {
@@ -354,11 +365,13 @@ const ActivityLogs = () => {
       doc.line(margin, footerY - 3, pageWidth - margin, footerY - 3);
       
       // Add barcode on the left side of footer (first page only)
+      // Position barcode above the footer line to avoid overlap
       if (i === 1 && barcodeDataURL) {
         try {
-          doc.addImage(barcodeDataURL, 'PNG', margin, footerY - barcodeHeight - 2, barcodeWidth, barcodeHeight);
+          const barcodeY = footerY - barcodeHeight - 8; // raise barcode above footer
+          doc.addImage(barcodeDataURL, 'PNG', margin, barcodeY, barcodeWidth, barcodeHeight);
           doc.setFontSize(6);
-          doc.text('System Verified', margin + barcodeWidth / 2, footerY - barcodeHeight - 4, { align: 'center' });
+          doc.text('System Verified', margin + barcodeWidth / 2, barcodeY - 3, { align: 'center' });
         } catch (error) {
           console.error('Error adding barcode to PDF:', error);
         }
@@ -390,7 +403,9 @@ const ActivityLogs = () => {
       );
     }
 
-      doc.save(`activity-logs-${new Date().toISOString().split('T')[0]}.pdf`);
+      const pdfBlob = doc.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      openPreview({ type: 'pdf', url });
     } catch (error) {
       console.error('Error exporting PDF:', error);
       alert('Failed to export PDF. Please try again.');
@@ -492,7 +507,13 @@ const ActivityLogs = () => {
     ws['!ref'] = newRange;
 
     XLSX.utils.book_append_sheet(wb, ws, 'Activity Logs');
-    XLSX.writeFile(wb, `activity-logs-${new Date().toISOString().split('T')[0]}.xlsx`);
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const downloadUrl = URL.createObjectURL(blob);
+    const html = buildStyledExcelPreviewHtml(wb, { showSheetMeta: false });
+    const htmlBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const previewHtmlUrl = URL.createObjectURL(htmlBlob);
+    openPreview({ type: 'excel', url: previewHtmlUrl, downloadUrl });
   };
 
   return (
@@ -514,7 +535,7 @@ const ActivityLogs = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '15px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                 <div style={{
-                  background: '#0f2c63',
+                  background: '#0D1A63',
                   padding: '12px',
                   borderRadius: '12px',
                   boxShadow: '0 4px 12px rgba(15, 44, 99, 0.2)'
@@ -598,11 +619,25 @@ const ActivityLogs = () => {
               )}
             </div>
           </div>
+          {previewUrl && (
+            <div style={{ marginBottom: '16px', textAlign: 'center' }}>
+              <div style={{ marginBottom: 8, fontWeight: 700 }}>{previewType === 'pdf' ? 'PDF Preview' : 'Excel Preview'}</div>
+              {previewType === 'pdf' ? (
+                <iframe title="activity-preview" src={previewUrl} style={{ width: '100%', height: 420, border: '1px solid rgba(15,44,99,0.08)', borderRadius: 8 }} />
+              ) : (
+                <iframe title="activity-excel-preview" src={previewUrl} style={{ width: '100%', height: 420, border: '1px solid rgba(15,44,99,0.08)', borderRadius: 8, background: '#fff' }} />
+              )}
+              <div style={{ marginTop: 8, display: 'flex', gap: 8, justifyContent: 'center' }}>
+                <button onClick={() => clearPreview()} style={{ padding: '8px 12px' }}>Cancel</button>
+                <a href={previewDownloadUrl || previewUrl} download={previewType === 'pdf' ? `activity-logs-${new Date().toISOString().split('T')[0]}.pdf` : `activity-logs-${new Date().toISOString().split('T')[0]}.xlsx`} style={{ padding: '8px 12px', background: '#0d9488', color: '#fff', borderRadius: 6, textDecoration: 'none', fontWeight: 700 }} onClick={() => scheduleCleanupAfterDownload()}>Download</a>
+              </div>
+            </div>
+          )}
 
           {/* Search and Filters */}
           <div
             style={{
-              background: '#fff',
+              background: 'var(--card-bg)',
               padding: '16px',
               borderRadius: '12px',
               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
@@ -643,7 +678,7 @@ const ActivityLogs = () => {
                     padding: '10px 16px',
                     borderRadius: '8px',
                     border: '2px solid #e5e7eb',
-                    background: showFilters ? '#0f2c63' : '#ffffff',
+                    background: showFilters ? '#0D1A63' : '#ffffff',
                     color: showFilters ? '#fff' : '#374151',
                     cursor: 'pointer',
                     fontSize: '14px',
@@ -696,7 +731,7 @@ const ActivityLogs = () => {
                       border: '2px solid #e5e7eb',
                       borderRadius: '6px',
                       fontSize: '14px',
-                      background: '#fff'
+                      background: 'var(--card-bg)'
                     }}
                   >
                     <option value="all">All Types</option>
@@ -727,7 +762,7 @@ const ActivityLogs = () => {
                       border: '2px solid #e5e7eb',
                       borderRadius: '6px',
                       fontSize: '14px',
-                      background: '#fff'
+                      background: 'var(--card-bg)'
                     }}
                   >
                     <option value="all">All Sources</option>
@@ -751,7 +786,7 @@ const ActivityLogs = () => {
                       border: '2px solid #e5e7eb',
                       borderRadius: '6px',
                       fontSize: '14px',
-                      background: '#fff'
+                      background: 'var(--card-bg)'
                     }}
                   />
                 </div>
@@ -783,7 +818,7 @@ const ActivityLogs = () => {
                       padding: '8px 16px',
                       borderRadius: '6px',
                       border: '2px solid #e5e7eb',
-                      background: '#fff',
+                      background: 'var(--card-bg)',
                       color: '#374151',
                       cursor: 'pointer',
                       fontSize: '14px',
@@ -800,7 +835,7 @@ const ActivityLogs = () => {
           {/* Activity Logs Table */}
           <div
             style={{
-              background: '#fff',
+              background: 'var(--card-bg)',
               borderRadius: '12px',
               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
               overflow: 'hidden',
@@ -856,7 +891,7 @@ const ActivityLogs = () => {
                   onClick={() => { setFetchError(null); fetchActivityLogs(pagination.page); }}
                   style={{
                     padding: '6px 12px',
-                    background: '#0f2c63',
+                    background: '#0D1A63',
                     color: 'white',
                     border: 'none',
                     borderRadius: '6px',
@@ -1047,7 +1082,7 @@ const ActivityLogs = () => {
                     padding: '10px 20px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: pagination.hasPrev ? '#0f2c63' : '#e5e7eb',
+                    background: pagination.hasPrev ? '#0D1A63' : '#e5e7eb',
                     color: pagination.hasPrev ? 'white' : '#9ca3af',
                     fontWeight: '600',
                     cursor: pagination.hasPrev ? 'pointer' : 'not-allowed',
@@ -1063,7 +1098,7 @@ const ActivityLogs = () => {
                   }}
                   onMouseLeave={(e) => {
                     if (pagination.hasPrev) {
-                      e.currentTarget.style.background = '#0f2c63';
+                      e.currentTarget.style.background = '#0D1A63';
                       e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 44, 99, 0.2)';
                     }
                   }}
@@ -1082,7 +1117,7 @@ const ActivityLogs = () => {
                     padding: '10px 20px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: pagination.hasNext ? '#0f2c63' : '#e5e7eb',
+                    background: pagination.hasNext ? '#0D1A63' : '#e5e7eb',
                     color: pagination.hasNext ? 'white' : '#9ca3af',
                     fontWeight: '600',
                     cursor: pagination.hasNext ? 'pointer' : 'not-allowed',
@@ -1098,7 +1133,7 @@ const ActivityLogs = () => {
                   }}
                   onMouseLeave={(e) => {
                     if (pagination.hasNext) {
-                      e.currentTarget.style.background = '#0f2c63';
+                      e.currentTarget.style.background = '#0D1A63';
                       e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 44, 99, 0.2)';
                     }
                   }}

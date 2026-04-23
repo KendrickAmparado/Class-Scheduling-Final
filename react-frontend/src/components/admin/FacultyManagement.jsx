@@ -16,6 +16,7 @@ import ConfirmationDialog from "../common/ConfirmationDialog.jsx";
 import { SkeletonTable } from "../common/SkeletonLoader.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import apiClient from '../../services/apiClient.js';
+const InstructorWorkload = React.lazy(() => import('./InstructorWorkload.jsx'));
 
   const socket = io(process.env.REACT_APP_API_BASE || "http://localhost:5000", {
   autoConnect: false,
@@ -33,18 +34,21 @@ const Modal = ({ show, onClose, title, children, actions }) => {
         width: "100vw",
         height: "100vh",
         background: "rgba(0,0,0,0.6)",
+        // add class for download cloning tweaks
+        className: undefined,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
         animation: 'fadeIn 0.2s ease-out',
         backdropFilter: 'blur(4px)',
       }}
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         style={{
           position: "relative",
-          background: "#ffffff",
+          background: "var(--card-bg)",
           padding: 24,
           borderRadius: 16,
           minWidth: 360,
@@ -71,7 +75,7 @@ const Modal = ({ show, onClose, title, children, actions }) => {
         {title && (
           <h2 style={{ 
             marginBottom: 18, 
-            color: '#0f2c63', 
+            color: '#0D1A63', 
             fontSize: '22px', 
             fontWeight: '700'
           }}>
@@ -108,6 +112,11 @@ const FacultyManagement = () => {
   const [addEmail, setAddEmail] = useState("");
   const [addDepartment, setAddDepartment] = useState("");
   const [addLoading, setAddLoading] = useState(false);
+
+  // Workload modal states
+  const [showWorkloadModal, setShowWorkloadModal] = useState(false);
+  const [workloadInstructorId, setWorkloadInstructorId] = useState(null);
+  const [downloadInProgress, setDownloadInProgress] = useState(false);
 
   // Complete Registration states
   const [showCompleteRegModal, setShowCompleteRegModal] = useState(false);
@@ -430,7 +439,7 @@ const FacultyManagement = () => {
                   color: '#1e293b'
                 }}
                 onFocus={(e) => {
-                  e.target.style.borderColor = '#2563eb';
+                  e.target.style.borderColor = '#0D1A63';
                   e.target.style.boxShadow = '0 0 0 4px rgba(37, 99, 235, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1)';
                   e.target.style.transform = 'translateY(-2px)';
                 }}
@@ -537,8 +546,8 @@ const FacultyManagement = () => {
             <div style={{ display: "flex", gap: 12 }}>
               <button
                 style={{
-                  ...btnStyle("#2563eb"),
-                  background: "#2563eb",
+                  ...btnStyle("#0D1A63"),
+                  background: "#0D1A63",
                   boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)"
                 }}
                 onClick={() => setShowAddModal(true)}
@@ -549,7 +558,7 @@ const FacultyManagement = () => {
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.background = "#2563eb";
+                  e.currentTarget.style.background = "#0D1A63";
                   e.currentTarget.style.boxShadow = "0 4px 12px rgba(37, 99, 235, 0.2)";
                 }}
               >
@@ -592,7 +601,7 @@ const FacultyManagement = () => {
             }}>
               <table style={{ width: "100%", borderCollapse: "collapse", background: "white", borderRadius: "16px", overflow: "hidden" }}>
                 <thead style={{ 
-                  background: "#0f2c63", 
+                  background: "#0D1A63", 
                   color: "white",
                   boxShadow: "0 4px 12px rgba(15, 44, 99, 0.2)"
                 }}>
@@ -716,11 +725,11 @@ const FacultyManagement = () => {
                           e.currentTarget.style.boxShadow = "none";
                         }}
                       >
-                        <td style={{ padding: 12, fontSize: 13, fontWeight: "600", color: "#0f2c63" }}>
+                        <td style={{ padding: 12, fontSize: 13, fontWeight: "600", color: "#0D1A63" }}>
                           {inst.instructorId && inst.instructorId.trim() !== "" ? (
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                               <span style={{
-                                background: "#0f2c63",
+                                background: "#0D1A63",
                                 color: "white",
                                 padding: "4px 8px",
                                 borderRadius: "6px",
@@ -745,7 +754,7 @@ const FacultyManagement = () => {
                                   transition: "all 0.2s ease"
                                 }}
                                 onMouseEnter={(e) => {
-                                  e.currentTarget.style.color = "#0f2c63";
+                                  e.currentTarget.style.color = "#0D1A63";
                                   e.currentTarget.style.background = "#f3f4f6";
                                 }}
                                 onMouseLeave={(e) => {
@@ -839,12 +848,12 @@ const FacultyManagement = () => {
                             {inst.status === "active" && (
                               <button
                                 onClick={() => {
-                                  const url = `/admin/instructor/${inst._id}/workload`;
-                                  window.open(url, '_blank', 'noopener,noreferrer');
+                                  setWorkloadInstructorId(inst._id);
+                                  setShowWorkloadModal(true);
                                 }}
                                 style={{
-                                  ...btnStyle("#2563eb"),
-                                  background: "#2563eb",
+                                  ...btnStyle("#0D1A63"),
+                                  background: "#0D1A63",
                                   boxShadow: "0 2px 8px rgba(37, 99, 235, 0.2)"
                                 }}
                                 onMouseEnter={(e) => {
@@ -854,7 +863,7 @@ const FacultyManagement = () => {
                                 }}
                                 onMouseLeave={(e) => {
                                   e.currentTarget.style.transform = "scale(1)";
-                                  e.currentTarget.style.background = "#2563eb";
+                                  e.currentTarget.style.background = "#0D1A63";
                                   e.currentTarget.style.boxShadow = "0 2px 8px rgba(37, 99, 235, 0.2)";
                                 }}
                               >
@@ -908,8 +917,8 @@ const FacultyManagement = () => {
               form="addInstructorForm"
               disabled={addLoading}
               style={{
-                ...btnStyle("#2563eb"),
-                background: "#2563eb",
+                ...btnStyle("#0D1A63"),
+                background: "#0D1A63",
                 boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)",
                 opacity: addLoading ? 0.7 : 1,
                 cursor: addLoading ? "not-allowed" : "pointer",
@@ -923,7 +932,7 @@ const FacultyManagement = () => {
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.background = "#2563eb";
+                e.currentTarget.style.background = "#0D1A63";
                 e.currentTarget.style.boxShadow = "0 4px 12px rgba(37, 99, 235, 0.2)";
               }}
             >
@@ -964,7 +973,7 @@ const FacultyManagement = () => {
                 boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = "#2563eb";
+                e.target.style.borderColor = "#0D1A63";
                 e.target.style.boxShadow = "0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)";
                 e.target.style.transform = "translateY(-1px)";
               }}
@@ -999,7 +1008,7 @@ const FacultyManagement = () => {
                 boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = "#2563eb";
+                e.target.style.borderColor = "#0D1A63";
                 e.target.style.boxShadow = "0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)";
                 e.target.style.transform = "translateY(-1px)";
               }}
@@ -1095,7 +1104,7 @@ const FacultyManagement = () => {
                 boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = "#2563eb";
+                e.target.style.borderColor = "#0D1A63";
                 e.target.style.boxShadow = "0 0 0 3px rgba(37, 99, 235, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1)";
                 e.target.style.transform = "translateY(-1px)";
               }}
@@ -1119,6 +1128,48 @@ const FacultyManagement = () => {
         destructive={confirmDialog.destructive}
         confirmText={confirmDialog.destructive ? "Delete" : "Confirm"}
       />
+
+      {/* Workload Modal */}
+      <Modal
+        show={showWorkloadModal}
+        onClose={() => { setShowWorkloadModal(false); setWorkloadInstructorId(null); }}
+        title="Instructor Workload"
+        actions={
+          <>
+            <button
+              onClick={() => { setShowWorkloadModal(false); setWorkloadInstructorId(null); }}
+              style={{
+                background: '#6b7280',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 12px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Close
+            </button>
+          </>
+        }
+      >
+        {workloadInstructorId && (
+          <div style={{ minWidth: '90vw', maxWidth: 1200 }}>
+            <React.Suspense fallback={<div style={{ padding: 40 }}>Loading workload...</div>}>
+              <InstructorWorkload overrideId={workloadInstructorId} onDownloadChange={setDownloadInProgress} />
+            </React.Suspense>
+            {downloadInProgress && (
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                <div style={{ width: '100%', height: '100%', background: 'var(--primary)', opacity: 0.92, position: 'absolute', top: 0, left: 0 }} />
+                <div style={{ zIndex: 2000, textAlign: 'center', color: '#fff' }}>
+                  <div className="spinner" style={{ margin: '0 auto 18px', width: 64, height: 64, border: '8px solid rgba(255,255,255,0.15)', borderTop: '8px solid #fff', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                  <div style={{ fontSize: 18, fontWeight: 700 }}>Preparing download...</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

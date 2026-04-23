@@ -69,7 +69,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         className="sidebar"
         style={{
           width: isMobile ? '280px' : '280px',
-          background: 'linear-gradient(135deg, #0f2c63 50%, #ea580c 100%)',
+            background: '#0D1A63',
           color: 'white',
           display: 'flex',
           flexDirection: 'column',
@@ -111,7 +111,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         display: 'flex',
         alignItems: 'center',
         gap: '15px',
-        background: 'rgba(255, 255, 255, 0.1)',
+            background: 'rgba(255, 255, 255, 0.06)',
         margin: '20px',
         borderRadius: '12px',
         backdropFilter: 'blur(10px)',

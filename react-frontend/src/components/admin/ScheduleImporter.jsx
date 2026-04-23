@@ -234,7 +234,7 @@ const ScheduleImporter = ({ show, onClose, course, year, sectionName, onImportCo
             transition: 'all 0.2s',
           }}
           onMouseEnter={(e) => {
-            if (!file) e.currentTarget.style.borderColor = '#3b82f6';
+            if (!file) e.currentTarget.style.borderColor = '#0D1A63';
             e.currentTarget.style.background = file ? '#f0fdf4' : '#eff6ff';
           }}
           onMouseLeave={(e) => {
@@ -355,7 +355,7 @@ const ScheduleImporter = ({ show, onClose, course, year, sectionName, onImportCo
               borderRadius: '8px',
               background: preview.length === 0 || importing || !sectionName
                 ? '#9ca3af'
-                : 'linear-gradient(135deg, #0f2c63 0%, #f97316 100%)',
+                : 'linear-gradient(135deg, #0D1A63 0%, #f97316 100%)',
               color: '#ffffff',
               fontWeight: 600,
               cursor: preview.length === 0 || importing || !sectionName ? 'not-allowed' : 'pointer',

@@ -59,7 +59,7 @@ const TableSortHeader = ({
             icon={getSortIcon()} 
             style={{ 
               fontSize: '12px', 
-              color: isActive ? '#0f2c63' : '#9ca3af',
+              color: isActive ? '#0D1A63' : '#9ca3af',
               opacity: isActive ? 1 : 0.5
             }} 
           />

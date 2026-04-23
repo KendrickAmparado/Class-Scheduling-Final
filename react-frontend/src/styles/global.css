@@ -9,18 +9,27 @@
 html {
   scroll-behavior: smooth;
   min-height: 100vh;
-  background: linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%) fixed;
+  background: var(--app-bg-color);
   font-size: clamp(14px, 0.65vw + 12px, 16px);
 }
 
 :root {
+  /* strict 3-color theme */
+  --base-bg: #F5F5F5; /* smoke white */
+  --primary: #0D1A63; /* sidebar/header blue */
+  --primary-dark: #0D1A63;
+  --accent: #f97316; /* orange */
+  --muted-border: #D2C1B6;
+  --card-bg: #F5F5F5;
+
+  --app-bg-color: #F5F5F5;
   --layout-max-width: 1280px;
   --layout-gutter: clamp(16px, 3vw, 40px);
 }
 
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%) fixed;
+  background: var(--app-bg-color);
   min-height: 100vh;
   color: #334155;
   -webkit-font-smoothing: antialiased;
@@ -31,6 +40,7 @@ body {
 
 #root {
   min-height: 100vh;
+  background: var(--app-bg-color);
 }
 
 img,
@@ -43,6 +53,24 @@ video {
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
+}
+
+/* Override inline white backgrounds to use card bg variable (covers many inline styles) */
+[style*="background: white"],
+[style*="background:white"],
+[style*="background: 'white'"],
+[style*="background:'white'"],
+[style*="background: \"white\""],
+[style*="background:\"white\""],
+[style*="background: #fff"],
+[style*="background:#fff"],
+[style*="background: '#fff'"],
+[style*="background:'#fff'"],
+[style*="background: #ffffff"],
+[style*="background:#ffffff"],
+[style*="background: '#ffffff'"],
+[style*="background:'#ffffff'"] {
+  background: var(--card-bg) !important;
 }
 
 ::-webkit-scrollbar-track {
@@ -95,7 +123,7 @@ video {
 /* Main Content */
 .main-content {
   flex: 1;
-  background: linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%);
+  background: var(--app-bg-color);
   overflow-y: auto;
   scroll-behavior: smooth;
   animation: fadeIn 0.4s ease-out;
@@ -136,12 +164,12 @@ video {
 
 /* Welcome Section */
 .welcome-section {
-  background: #dedede;
+  background: var(--card-bg);
   padding: 30px;
   border-radius: 15px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   margin-bottom: 30px;
-  border-left: 5px solid #0f2c63;
+  border-left: 5px solid var(--primary-dark);
   transition: all 0.3s ease;
   animation: fadeInUp 0.6s ease-out;
 }
@@ -557,7 +585,7 @@ textarea:disabled {
       padding-right: 10px;
       white-space: nowrap;
       font-weight: bold;
-      color: #0f2c63;
+      color: #0D1A63;
     }
   }
 }

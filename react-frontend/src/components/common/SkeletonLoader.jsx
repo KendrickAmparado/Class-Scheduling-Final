@@ -27,7 +27,7 @@ export const SkeletonTable = ({ rows = 5, cols = 4 }) => (
 );
 
 export const SkeletonCard = () => (
-  <div style={{ padding: '20px', background: '#fff', borderRadius: '12px', borderLeft: '5px solid #f97316' }}>
+  <div style={{ padding: '20px', background: 'var(--card-bg)', borderRadius: '12px', borderLeft: '5px solid #f97316' }}>
     <SkeletonBox width="60%" height="24px" borderRadius="6px" style={{ marginBottom: '12px' }} />
     <SkeletonBox width="100%" height="16px" style={{ marginBottom: '8px' }} />
     <SkeletonBox width="80%" height="16px" />

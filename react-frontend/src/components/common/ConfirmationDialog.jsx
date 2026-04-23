@@ -7,7 +7,7 @@ const ConfirmationDialog = ({ show, title, message, confirmText = 'Confirm', can
 
   const icon = type === 'warning' ? faExclamationTriangle : faQuestionCircle;
   const iconColor = destructive ? '#ef4444' : '#f59e0b';
-  const confirmBg = destructive ? '#ef4444' : '#3b82f6';
+  const confirmBg = destructive ? '#ef4444' : '#0D1A63';
 
   return (
     <div

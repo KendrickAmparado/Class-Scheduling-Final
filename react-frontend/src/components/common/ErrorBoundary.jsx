@@ -83,7 +83,7 @@ class ErrorBoundary extends React.Component {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 50%, #f97316 100%)',
+          background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 50%, #f97316 100%)',
           padding: '20px',
         }}>
           <div style={{
@@ -173,7 +173,7 @@ class ErrorBoundary extends React.Component {
                 onClick={this.handleReset}
                 style={{
                   padding: '12px 24px',
-                  background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+                  background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
                   color: 'white',
                   border: 'none',
                   borderRadius: '8px',

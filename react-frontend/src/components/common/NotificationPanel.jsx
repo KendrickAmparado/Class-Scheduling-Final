@@ -212,7 +212,7 @@ const NotificationPanel = () => {
               alignItems: 'center',
               padding: '16px 20px',
               borderBottom: '1px solid #e5e7eb',
-              background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 50%)',
+              background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 50%)',
               borderRadius: '16px 16px 0 0',
               color: 'white',
             }}

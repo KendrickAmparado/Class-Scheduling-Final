@@ -21,13 +21,13 @@ const InstructorWorkloadView = () => {
   const getDeptColor = (dept) => {
     if (!dept) return '#64748b';
     const map = {
-      Math: '#2563eb',
+      Math: '#0D1A63',
       Science: '#10b981',
       English: '#f97316',
       IT: '#a21caf',
       Engineering: '#f59e42',
       Business: '#f43f5e',
-      Education: '#0ea5e9',
+      Education: '#0D1A63',
     };
     return map[dept] || '#64748b';
   };
@@ -79,10 +79,10 @@ const InstructorWorkloadView = () => {
     return (
       <div className="workload-loading-state" style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#fafafa',
+        background: '#FFFFFF',
       }}>
         <div style={{ textAlign: 'center', color: '#fff' }}>
-          <div className="spinner" style={{ margin: '0 auto 24px', width: 48, height: 48, border: '6px solid #fff', borderTop: '6px solid #2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+          <div className="spinner" style={{ margin: '0 auto 24px', width: 48, height: 48, border: '6px solid #fff', borderTop: '6px solid #0D1A63', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
           <div style={{ fontSize: 22, fontWeight: 600 }}>Loading workload data...</div>
         </div>
       </div>
@@ -93,7 +93,7 @@ const InstructorWorkloadView = () => {
     return (
       <div className="workload-error-state" style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#fafafa',
+        background: '#FFFFFF',
       }}>
         <div style={{ textAlign: 'center', color: '#fff' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
@@ -107,7 +107,7 @@ const InstructorWorkloadView = () => {
     return (
       <div className="workload-no-data" style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#fafafa',
+        background: '#FFFFFF',
       }}>
         <div style={{ textAlign: 'center', color: '#fff' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
@@ -125,7 +125,7 @@ const InstructorWorkloadView = () => {
       {
         label: 'Hours per Day',
         data: dailyBreakdown.map((day) => day.hours),
-        backgroundColor: '#2563eb',
+        backgroundColor: '#0D1A63',
       },
     ],
   };
@@ -143,7 +143,7 @@ const InstructorWorkloadView = () => {
   return (
     <div className="workload-container" style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #0f2c63 0%, #1e3a72 20%, #2d4a81 40%, #ea580c 70%, #f97316 100%)',
+      background: '#FFFFFF',
       color: '#1f2937',
       fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif',
       padding: 0,
@@ -152,7 +152,7 @@ const InstructorWorkloadView = () => {
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: '2rem' }}>
         {/* Header Section */}
         <div style={{
-          background: '#ffffff',
+          background: '#FFFFFF',
           borderRadius: '16px',
           padding: '20px 24px',
           marginBottom: '24px',
@@ -167,7 +167,7 @@ const InstructorWorkloadView = () => {
                 width: '48px',
                 height: '48px',
                 borderRadius: '12px',
-                background: 'rgba(255, 255, 255, 0.2)',
+                background: '#FFFFFF',
                 backdropFilter: 'blur(12px)',
                 display: 'flex',
                 alignItems: 'center',
@@ -191,7 +191,7 @@ const InstructorWorkloadView = () => {
             <button
               onClick={() => navigate('/instructor/reports')}
               style={{
-                background: 'rgba(255, 255, 255, 0.2)',
+                background: '#FFFFFF',
                 backdropFilter: 'blur(12px)',
                 border: '2px solid rgba(255, 255, 255, 0.3)',
                 borderRadius: '12px',
@@ -232,7 +232,7 @@ const InstructorWorkloadView = () => {
         </div>
 
         <div ref={cardRef} style={{
-              background: '#ffffff',
+              background: "#FFFFFF",
               borderRadius: 16,
               boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05)',
               backdropFilter: 'blur(10px)',
@@ -246,9 +246,9 @@ const InstructorWorkloadView = () => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 18, justifyContent: 'center', flexWrap: 'wrap' }}>
                 {instructor && instructor.image ? (
-                  <img src={instructor.image} alt="Instructor" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '3px solid #2563eb', background: '#fff' }} />
+                  <img src={instructor.image} alt="Instructor" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '3px solid #0D1A63', background: "#FFFFFF" }} />
                 ) : (
-                  <FaUserCircle style={{ fontSize: 64, color: '#2563eb', background: '#fff', borderRadius: '50%' }} />
+                  <FaUserCircle style={{ fontSize: 64, color: '#0D1A63', background: "#FFFFFF", borderRadius: '50%' }} />
                 )}
                 <div>
                   <div style={{ fontSize: 24, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -279,7 +279,7 @@ const InstructorWorkloadView = () => {
                   disabled={downloading}
                   style={{
                     marginLeft: 'auto',
-                    background: downloading ? '#94a3b8' : '#2563eb',
+                    background: downloading ? '#94a3b8' : '#0D1A63',
                     color: '#fff',
                     border: 'none',
                     borderRadius: 10,
@@ -314,7 +314,7 @@ const InstructorWorkloadView = () => {
               </div>
               <section className="workload-summary" style={{ display: 'flex', gap: 18, justifyContent: 'center', marginBottom: 32, flexWrap: 'wrap' }}>
                 <div className="summary-card" style={{
-                  background: '#eff6ff',
+                  background: "#FFFFFF",
                   borderRadius: 16,
                   boxShadow: '0 4px 16px rgba(37,99,235,0.15)',
                   border: '2px solid #bfdbfe',
@@ -334,12 +334,12 @@ const InstructorWorkloadView = () => {
                   e.currentTarget.style.boxShadow = '0 4px 16px rgba(37,99,235,0.15)';
                 }}>
                   <h2 style={{ fontSize: '1.15rem', color: '#374151', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    Total Classes <FaInfoCircle style={{ color: '#2563eb', fontSize: 15 }} />
+                    Total Classes <FaInfoCircle style={{ color: '#0D1A63', fontSize: 15 }} />
                   </h2>
-                  <p style={{ fontSize: '2.1rem', fontWeight: 700, color: '#2563eb', margin: 0 }}>{weeklySummary.totalClasses}</p>
+                  <p style={{ fontSize: '2.1rem', fontWeight: 700, color: '#0D1A63', margin: 0 }}>{weeklySummary.totalClasses}</p>
                 </div>
                 <div className="summary-card" style={{
-                  background: '#f0fdf4',
+                  background: "#FFFFFF",
                   borderRadius: 16,
                   boxShadow: '0 4px 16px rgba(16,185,129,0.15)',
                   border: '2px solid #bbf7d0',
@@ -364,7 +364,7 @@ const InstructorWorkloadView = () => {
                   <p style={{ fontSize: '2.1rem', fontWeight: 700, color: '#10b981', margin: 0 }}>{weeklySummary.totalHours} hrs</p>
                 </div>
                 <div className="summary-card" style={{
-                  background: '#fff7ed',
+                  background: "#FFFFFF",
                   borderRadius: 16,
                   boxShadow: '0 4px 16px rgba(249,115,22,0.15)',
                   border: '2px solid #fdba74',
@@ -391,7 +391,7 @@ const InstructorWorkloadView = () => {
               </section>
               <section className="charts" style={{ display: 'flex', gap: 24, flexWrap: 'wrap', justifyContent: 'center', marginTop: '2rem' }}>
                 <div className="chart" style={{
-                  background: 'white',
+                  background: "#FFFFFF",
                   borderRadius: 16,
                   boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
                   border: '1px solid #e2e8f0',
@@ -415,7 +415,7 @@ const InstructorWorkloadView = () => {
                   <Bar data={barChartData} options={{ animation: { duration: 1200 } }} />
                 </div>
                 <div className="chart" style={{
-                  background: 'white',
+                  background: "#FFFFFF",
                   borderRadius: 16,
                   boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
                   border: '1px solid #e2e8f0',
@@ -444,9 +444,9 @@ const InstructorWorkloadView = () => {
               <section style={{ marginTop: 40 }}>
                 <h2 style={{ fontSize: '1.2rem', color: '#1e293b', marginBottom: 16, textAlign: 'center', fontWeight: '600' }}>Weekly Schedule</h2>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', background: 'white', borderRadius: 12, overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', fontSize: 15 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', background: "#FFFFFF", borderRadius: 12, overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', fontSize: 15 }}>
                     <thead>
-                      <tr style={{ background: '#2563eb', color: 'white' }}>
+                      <tr style={{ background: '#FFFFFF', color: 'white' }}>
                         <th style={{ padding: '14px', textAlign: 'left', fontWeight: '600' }}>Day</th>
                         <th style={{ padding: '14px', textAlign: 'left', fontWeight: '600' }}>Classes</th>
                         <th style={{ padding: '14px', textAlign: 'left', fontWeight: '600' }}>Hours</th>
@@ -478,7 +478,7 @@ const InstructorWorkloadView = () => {
                 fontStyle: 'italic', 
                 fontSize: 15, 
                 padding: '20px',
-                background: '#f8fafc',
+                background: "#FFFFFF",
                 borderRadius: 12,
                 border: '1px solid #e2e8f0'
               }}>

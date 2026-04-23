@@ -80,7 +80,7 @@ const Header = ({ title, onMenuClick }) => {
     <header
       className="top-header"
       style={{
-        background: 'linear-gradient(135deg, #0f2c63 45%, #f97316 100%)',
+        background: '#0D1A63',
         padding: isMobile ? '14px 20px' : '18px 40px',
         display: 'flex',
         justifyContent: 'space-between',
@@ -309,7 +309,7 @@ const Header = ({ title, onMenuClick }) => {
               }}
             />
             <img
-              src="/images/buksuu.png"
+              src="/images/buksu2.png"
               alt="Buksu Logo"
               className="header-logo"
               style={{
@@ -334,7 +334,7 @@ const Header = ({ title, onMenuClick }) => {
             left: 0,
             right: 0,
             padding: '16px 20px',
-            background: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 50%, #f97316 100%)',
+            background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 50%, #f97316 100%)',
             borderBottom: '3px solid rgba(255, 255, 255, 0.25)',
             display: 'block',
             zIndex: 1000,

@@ -15,6 +15,8 @@ import 'jspdf-autotable';
 import XLSX from 'xlsx-js-style';
 import { generateSystemBarcode, generateSystemBarcodeData } from '../../utils/barcodeGenerator.js';
 import { generateDocumentId } from '../../services/documentService.js';
+import { buildStyledExcelPreviewHtml } from '../../utils/excelPreview.js';
+import { useDocumentPreview } from '../../hooks/useDocumentPreview.js';
 
 const Reports = () => {
   const [allSchedules, setAllSchedules] = useState([]); // All schedules for all years and courses
@@ -22,6 +24,15 @@ const Reports = () => {
   const [instructors, setInstructors] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(false);
+  const {
+    previewUrl,
+    previewType,
+    previewDownloadUrl,
+    openPreview,
+    clearPreview,
+    scheduleCleanupAfterDownload,
+  } = useDocumentPreview();
+
 
   const courses = useMemo(() => [
     {
@@ -29,7 +40,7 @@ const Reports = () => {
       name: 'BS Information Technology',
       shortName: 'BSIT',
       icon: faGraduationCap,
-      gradient: 'linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)',
+      gradient: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)',
     },
     {
       id: 'bsemc-dat',
@@ -919,9 +930,14 @@ const Reports = () => {
       addFooterToSheet(ws, sheetName, totalRows, columnCount);
     });
 
-    // Save the workbook
-    const fileName = `Class_Schedule_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
-    XLSX.writeFile(wb, fileName);
+    // Create blob and show preview (download after user confirms)
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const downloadUrl = URL.createObjectURL(blob);
+    const html = buildStyledExcelPreviewHtml(wb);
+    const htmlBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const previewHtmlUrl = URL.createObjectURL(htmlBlob);
+    openPreview({ type: 'excel', url: previewHtmlUrl, downloadUrl });
   };
 
   // Unified PDF Export with all data
@@ -930,7 +946,7 @@ const Reports = () => {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
       const margin = 15;
-      const headerColor = [15, 44, 99]; // #0f2c63
+      const headerColor = [15, 44, 99]; // #0D1A63
       let currentY = 0;
       
       // Generate document ID and barcode for document retrieval
@@ -1231,11 +1247,13 @@ const Reports = () => {
       doc.line(margin, footerY - 3, pageWidth - margin, footerY - 3);
       
       // Add barcode on the left side of footer (first page only)
+      // Position barcode above the footer line to avoid overlap
       if (i === 1 && barcodeDataURL) {
         try {
-          doc.addImage(barcodeDataURL, 'PNG', margin, footerY - barcodeHeight - 2, barcodeWidth, barcodeHeight);
+          const barcodeY = footerY - barcodeHeight - 8; // raise barcode above footer
+          doc.addImage(barcodeDataURL, 'PNG', margin, barcodeY, barcodeWidth, barcodeHeight);
           doc.setFontSize(6);
-          doc.text('System Verified', margin + barcodeWidth / 2, footerY - barcodeHeight - 4, { align: 'center' });
+          doc.text('System Verified', margin + barcodeWidth / 2, barcodeY - 3, { align: 'center' });
         } catch (error) {
           console.error('Error adding barcode to PDF:', error);
         }
@@ -1267,9 +1285,10 @@ const Reports = () => {
       );
     }
 
-      // Save the PDF
-      const fileName = `Class_Schedule_Report_${new Date().toISOString().split('T')[0]}.pdf`;
-      doc.save(fileName);
+      // Create PDF blob and show preview (download after user confirms)
+      const pdfBlob = doc.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      openPreview({ type: 'pdf', url });
     } catch (error) {
       console.error('Error exporting PDF:', error);
       alert('Failed to export PDF. Please try again.');
@@ -1326,7 +1345,7 @@ const Reports = () => {
               <h3 style={{ 
                 fontSize: '20px', 
                 fontWeight: '700', 
-                color: '#0f2c63', 
+                color: '#0D1A63', 
                 marginBottom: '10px'
               }}>
                 Export Reports
@@ -1400,34 +1419,67 @@ const Reports = () => {
                 </button>
               </div>
               
-              <div style={{ 
-                marginTop: '28px', 
-                padding: '20px', 
-                background: '#f8fafc', 
-                borderRadius: '12px', 
-                textAlign: 'left',
-                border: '1px solid rgba(15, 44, 99, 0.1)',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
-              }}>
-                <h4 style={{ 
-                  fontSize: '15px', 
-                  fontWeight: '700', 
-                  color: '#1e293b', 
-                  marginBottom: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
+              {previewUrl ? (
+                <div style={{ marginTop: '20px', textAlign: 'center' }}>
+                  <div style={{ marginBottom: '12px', fontWeight: 700, color: '#0f172a' }}>{previewType === 'pdf' ? 'PDF Preview' : 'Excel Preview'}</div>
+                  {previewType === 'pdf' ? (
+                    <div style={{ border: '1px solid rgba(15,44,99,0.08)', borderRadius: 8, overflow: 'hidden' }}>
+                      <iframe title="report-preview" src={previewUrl} style={{ width: '100%', height: '520px', border: 'none' }} />
+                    </div>
+                  ) : (
+                    <div style={{ border: '1px solid rgba(15,44,99,0.08)', borderRadius: 8, overflow: 'hidden' }}>
+                      <iframe title="excel-report-preview" src={previewUrl} style={{ width: '100%', height: '520px', border: 'none', background: '#fff' }} />
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 12 }}>
+                    <button
+                      onClick={() => {
+                        clearPreview();
+                      }}
+                      style={{ padding: '10px 18px', background: '#f3f4f6', borderRadius: 8, border: 'none', cursor: 'pointer' }}
+                    >
+                      Cancel
+                    </button>
+                    <a
+                      href={previewDownloadUrl || previewUrl}
+                      download={previewType === 'pdf' ? `Class_Schedule_Report_${new Date().toISOString().split('T')[0]}.pdf` : `Class_Schedule_Report_${new Date().toISOString().split('T')[0]}.xlsx`}
+                      style={{ padding: '10px 18px', background: '#0d9488', color: 'white', borderRadius: 8, textDecoration: 'none', fontWeight: 700 }}
+                      onClick={() => scheduleCleanupAfterDownload()}
+                    >
+                      Download
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div style={{
+                  marginTop: '28px',
+                  padding: '20px',
+                  background: '#f8fafc',
+                  borderRadius: '12px',
+                  textAlign: 'left',
+                  border: '1px solid rgba(15, 44, 99, 0.1)',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
                 }}>
-                  <FontAwesomeIcon icon={faChartBar} style={{ fontSize: '16px', color: '#0f2c63' }} />
-                  Excel Export Includes:
-                </h4>
-                <ul style={{ margin: 0, paddingLeft: '24px', color: '#64748b', lineHeight: '1.8', fontSize: '13px' }}>
-                  <li style={{ marginBottom: '8px' }}><strong style={{ color: '#1e293b' }}>Schedule Sheet:</strong> All schedules from 1st to 4th year, organized by departments (BSIT, BSEMC-DAT)</li>
-                  <li style={{ marginBottom: '8px' }}><strong style={{ color: '#1e293b' }}>Sections Sheet:</strong> All sections with their details</li>
-                  <li style={{ marginBottom: '8px' }}><strong style={{ color: '#1e293b' }}>Room Sheet:</strong> All rooms with usage statistics</li>
-                  <li><strong style={{ color: '#1e293b' }}>Instructor Sheet:</strong> All instructors with their schedules</li>
-                </ul>
-              </div>
+                  <h4 style={{
+                    fontSize: '15px',
+                    fontWeight: '700',
+                    color: '#1e293b',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <FontAwesomeIcon icon={faChartBar} style={{ fontSize: '16px', color: '#0D1A63' }} />
+                    Excel Export Includes:
+                  </h4>
+                  <ul style={{ margin: 0, paddingLeft: '24px', color: '#64748b', lineHeight: '1.8', fontSize: '13px' }}>
+                    <li style={{ marginBottom: '8px' }}><strong style={{ color: '#1e293b' }}>Schedule Sheet:</strong> All schedules from 1st to 4th year, organized by departments (BSIT, BSEMC-DAT)</li>
+                    <li style={{ marginBottom: '8px' }}><strong style={{ color: '#1e293b' }}>Sections Sheet:</strong> All sections with their details</li>
+                    <li style={{ marginBottom: '8px' }}><strong style={{ color: '#1e293b' }}>Room Sheet:</strong> All rooms with usage statistics</li>
+                    <li><strong style={{ color: '#1e293b' }}>Instructor Sheet:</strong> All instructors with their schedules</li>
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>

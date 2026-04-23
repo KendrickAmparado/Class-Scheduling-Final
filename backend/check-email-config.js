@@ -53,7 +53,7 @@ transporter.verify()
         subject: 'Test Email - Class Scheduling System',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #0f2c63;">Test Email</h2>
+            <h2 style="color: #0D1A63;">Test Email</h2>
             <p>This is a test email from the Class Scheduling System.</p>
             <p>If you received this email, your email configuration is working correctly!</p>
             <p style="color: #666; font-size: 14px; margin-top: 30px;">

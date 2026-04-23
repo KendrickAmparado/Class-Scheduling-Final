@@ -126,7 +126,7 @@ const InstructorLogin = () => {
   return (
     <div style={{ 
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-      background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+      background: "#0D1A63",
       minHeight: "100vh",
       display: "flex",
       flexDirection: "column"
@@ -134,7 +134,7 @@ const InstructorLogin = () => {
       <div className="header2" style={{
         width: "100%",
         height: "80px",
-        background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+        background: "#0D1A63",
         boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)",
         display: "flex",
         alignItems: "center",
@@ -162,7 +162,7 @@ const InstructorLogin = () => {
         padding: "20px"
       }}>
         <div className="login-card2" style={{
-          background: "#d4d6dc",
+          background: "var(--card-bg)",
           padding: "50px 40px",
           borderRadius: "20px",
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.15)",
@@ -180,11 +180,11 @@ const InstructorLogin = () => {
             left: 0,
             right: 0,
             height: "5px",
-            background: "linear-gradient(90deg, #f97316, #ea580c)"
+            background: "#f97316"
           }}></div>
 
           <img 
-            src="/images/buksuu.png" 
+            src="/images/buksu3.png" 
             alt="System Logo" 
             className="logo2"
             style={{
@@ -350,7 +350,7 @@ const InstructorLogin = () => {
                 textDecoration: "none",
                 position: "relative",
                 overflow: "hidden",
-                background: loading ? "#9ca3af" : "linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)",
+                background: loading ? "#9ca3af" : "#0D1A63",
                 color: "white",
                 boxShadow: "0 8px 20px rgba(15, 44, 99, 0.3)",
                 marginBottom: "10px",
@@ -394,7 +394,7 @@ const InstructorLogin = () => {
                 position: "relative",
                 overflow: "hidden",
                 width: "100%",
-                background: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
+                background: "#f97316",
                 color: "white",
                 boxShadow: "0 8px 20px rgba(249, 115, 22, 0.3)"
               }}
@@ -415,7 +415,7 @@ const InstructorLogin = () => {
           <Link 
             to="/forgot-password?type=instructor"
             style={{
-              color: "#0f2c63",
+              color: "#0D1A63",
               textDecoration: "none",
               fontSize: "14px",
               fontWeight: "600",
@@ -427,7 +427,7 @@ const InstructorLogin = () => {
               e.target.style.textDecoration = "underline";
             }}
             onMouseLeave={(e) => {
-              e.target.style.color = "#0f2c63";
+              e.target.style.color = "#0D1A63";
               e.target.style.textDecoration = "none";
             }}
           >
@@ -535,21 +535,21 @@ const InstructorLogin = () => {
                 width: "10px",
                 height: "10px",
                 borderRadius: "50%",
-                background: "#0f2c63",
+                background: "#0D1A63",
                 animation: "bounce 1s infinite"
               }}></div>
               <div style={{
                 width: "10px",
                 height: "10px",
                 borderRadius: "50%",
-                background: "#0f2c63",
+                background: "#0D1A63",
                 animation: "bounce 1s infinite 0.2s"
               }}></div>
               <div style={{
                 width: "10px",
                 height: "10px",
                 borderRadius: "50%",
-                background: "#0f2c63",
+                background: "#0D1A63",
                 animation: "bounce 1s infinite 0.4s"
               }}></div>
             </div>

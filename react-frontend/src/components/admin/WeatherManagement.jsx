@@ -143,7 +143,7 @@ const WeatherManagement = () => {
       case 'warning':
         return '#f59e0b';
       case 'info':
-        return '#3b82f6';
+        return '#0D1A63';
       default:
         return '#6b7280';
     }
@@ -165,7 +165,7 @@ const WeatherManagement = () => {
   return (
     <div className="dashboard-container" style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
       <Sidebar />
-      <main style={{ flex: 1, background: 'linear-gradient(to right, #0f2c63 0%, #f97316 100%)', overflowY: 'auto' }}>
+      <main style={{ flex: 1, background: 'linear-gradient(to right, #0D1A63 0%, #f97316 100%)', overflowY: 'auto' }}>
         <Header title="Weather Management" />
         
         <div style={{ padding: '30px', minHeight: 'calc(100vh - 80px)', marginTop: '140px' }}>
@@ -241,7 +241,7 @@ const WeatherManagement = () => {
                 style={{
                   padding: '12px 24px',
                   background: configured 
-                    ? 'linear-gradient(135deg, #0f2c63 0%, #f97316 100%)'
+                    ? 'linear-gradient(135deg, #0D1A63 0%, #f97316 100%)'
                     : '#9ca3af',
                   color: 'white',
                   border: 'none',
@@ -262,7 +262,7 @@ const WeatherManagement = () => {
                 style={{
                   padding: '12px 24px',
                   background: configured 
-                    ? 'linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)'
+                    ? 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)'
                     : '#9ca3af',
                   color: 'white',
                   border: 'none',
@@ -301,7 +301,7 @@ const WeatherManagement = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '20px' }}>
                 <div style={{ textAlign: 'center', padding: '20px', background: '#f8fafc', borderRadius: '12px' }}>
-                  <div style={{ fontSize: '48px', fontWeight: '700', color: '#0f2c63' }}>
+                  <div style={{ fontSize: '48px', fontWeight: '700', color: '#0D1A63' }}>
                     {weather.temperature}°C
                   </div>
                   <div style={{ color: '#64748b', marginTop: '5px' }}>
@@ -314,7 +314,7 @@ const WeatherManagement = () => {
                     <FontAwesomeIcon icon={faCloudSun} style={{ color: '#64748b' }} />
                     <span style={{ fontWeight: '600', color: '#1e293b' }}>Condition</span>
                   </div>
-                  <div style={{ fontSize: '18px', color: '#0f2c63', textTransform: 'capitalize' }}>
+                  <div style={{ fontSize: '18px', color: '#0D1A63', textTransform: 'capitalize' }}>
                     {weather.description}
                   </div>
                 </div>
@@ -324,7 +324,7 @@ const WeatherManagement = () => {
                     <FontAwesomeIcon icon={faWind} style={{ color: '#64748b' }} />
                     <span style={{ fontWeight: '600', color: '#1e293b' }}>Wind Speed</span>
                   </div>
-                  <div style={{ fontSize: '18px', color: '#0f2c63' }}>
+                  <div style={{ fontSize: '18px', color: '#0D1A63' }}>
                     {Math.round(weather.windSpeed * 3.6)} km/h
                   </div>
                 </div>
@@ -334,7 +334,7 @@ const WeatherManagement = () => {
                     <FontAwesomeIcon icon={faTemperatureHigh} style={{ color: '#64748b' }} />
                     <span style={{ fontWeight: '600', color: '#1e293b' }}>Humidity</span>
                   </div>
-                  <div style={{ fontSize: '18px', color: '#0f2c63' }}>
+                  <div style={{ fontSize: '18px', color: '#0D1A63' }}>
                     {weather.humidity}%
                   </div>
                 </div>
@@ -345,7 +345,7 @@ const WeatherManagement = () => {
                       <FontAwesomeIcon icon={faEye} style={{ color: '#64748b' }} />
                       <span style={{ fontWeight: '600', color: '#1e293b' }}>Visibility</span>
                     </div>
-                    <div style={{ fontSize: '18px', color: '#0f2c63' }}>
+                    <div style={{ fontSize: '18px', color: '#0D1A63' }}>
                       {weather.visibility} km
                     </div>
                   </div>
@@ -432,7 +432,7 @@ const WeatherManagement = () => {
                     borderRadius: '12px',
                     border: '1px solid #e5e7eb'
                   }}>
-                    <h3 style={{ margin: '0 0 15px 0', color: '#0f2c63', fontSize: '18px' }}>
+                    <h3 style={{ margin: '0 0 15px 0', color: '#0D1A63', fontSize: '18px' }}>
                       {day.dayName} - {day.date}
                     </h3>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' }}>
@@ -446,7 +446,7 @@ const WeatherManagement = () => {
                           <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '5px' }}>
                             {item.time}
                           </div>
-                          <div style={{ fontSize: '20px', fontWeight: '700', color: '#0f2c63' }}>
+                          <div style={{ fontSize: '20px', fontWeight: '700', color: '#0D1A63' }}>
                             {item.temperature}°C
                           </div>
                           <div style={{ fontSize: '12px', color: '#64748b', textTransform: 'capitalize', marginTop: '5px' }}>

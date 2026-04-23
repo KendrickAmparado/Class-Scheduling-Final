@@ -114,14 +114,14 @@ const ResetPassword = () => {
     return (
       <div style={{ 
         fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-        background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+        background: "var(--primary)",
         minHeight: "100vh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center"
       }}>
         <div style={{
-          background: "#d4d6dc",
+          background: "var(--card-bg)",
           padding: "40px",
           borderRadius: "20px",
           textAlign: "center"
@@ -137,7 +137,7 @@ const ResetPassword = () => {
     return (
       <div style={{ 
         fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-        background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+        background: "var(--primary)",
         minHeight: "100vh",
         display: "flex",
         flexDirection: "column"
@@ -145,7 +145,7 @@ const ResetPassword = () => {
         <div className="header" style={{
           width: "100%",
           height: "80px",
-          background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+          background: "#0D1A63",
           boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)",
           display: "flex",
           alignItems: "center",
@@ -172,7 +172,7 @@ const ResetPassword = () => {
           padding: "20px"
         }}>
           <div className="login-card" style={{
-            background: "#d4d6dc",
+            background: "var(--card-bg)",
             padding: "50px 40px",
             borderRadius: "20px",
             boxShadow: "0 20px 40px rgba(0, 0, 0, 0.15)",
@@ -204,7 +204,7 @@ const ResetPassword = () => {
                 justifyContent: "center",
                 gap: "10px",
                 padding: "12px 24px",
-                background: "linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)",
+                background: "#0D1A63",
                 color: "white",
                 textDecoration: "none",
                 borderRadius: "12px",
@@ -231,7 +231,7 @@ const ResetPassword = () => {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "10px",
-                color: "#0f2c63",
+                color: "#0D1A63",
                 textDecoration: "none",
                 fontSize: "14px",
                 fontWeight: "600"
@@ -249,21 +249,21 @@ const ResetPassword = () => {
   return (
     <div style={{ 
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-      background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
+      background: "var(--primary)",
       minHeight: "100vh",
       display: "flex",
       flexDirection: "column"
     }}>
-      <div className="header" style={{
-        width: "100%",
-        height: "80px",
-        background: "linear-gradient(135deg, #0f2c63 30%, #f97316 100%)",
-        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        position: "relative"
-      }}>
+        <div className="header" style={{
+          width: "100%",
+          height: "80px",
+          background: "#0D1A63",
+          boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          position: "relative"
+        }}>
         <h1 style={{
           color: "white",
           fontSize: "24px",
@@ -284,8 +284,8 @@ const ResetPassword = () => {
         justifyContent: "center",
         padding: "20px"
       }}>
-        <div className="login-card" style={{
-          background: "#d4d6dc",
+          <div className="login-card" style={{
+            background: "var(--card-bg)",
           padding: "50px 40px",
           borderRadius: "20px",
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.15)",
@@ -303,11 +303,11 @@ const ResetPassword = () => {
             left: 0,
             right: 0,
             height: "5px",
-            background: "linear-gradient(90deg, #f97316, #ea580c)"
+            background: "#f97316"
           }}></div>
 
           <img 
-            src="/images/buksuu.png" 
+            src="/images/buksu3.png" 
             alt="System Logo" 
             className="logo"
             style={{
@@ -417,6 +417,7 @@ const ResetPassword = () => {
                         border: "none",
                         outline: "none",
                         padding: "18px 15px 18px 0",
+                        paddingRight: "48px",
                         fontSize: "16px",
                         background: "transparent",
                         color: "#333"
@@ -426,11 +427,16 @@ const ResetPassword = () => {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       style={{
+                        position: "absolute",
+                        right: "10px",
                         background: "transparent",
                         border: "none",
-                        padding: "0 15px",
+                        padding: "6px",
                         cursor: "pointer",
-                        color: "#666"
+                        color: "#666",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center"
                       }}
                     >
                       <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
@@ -473,6 +479,7 @@ const ResetPassword = () => {
                         border: "none",
                         outline: "none",
                         padding: "18px 15px 18px 0",
+                        paddingRight: "48px",
                         fontSize: "16px",
                         background: "transparent",
                         color: "#333"
@@ -482,11 +489,16 @@ const ResetPassword = () => {
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       style={{
+                        position: "absolute",
+                        right: "10px",
                         background: "transparent",
                         border: "none",
-                        padding: "0 15px",
+                        padding: "6px",
                         cursor: "pointer",
-                        color: "#666"
+                        color: "#666",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center"
                       }}
                     >
                       <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
@@ -514,7 +526,7 @@ const ResetPassword = () => {
                     textDecoration: "none",
                     position: "relative",
                     overflow: "hidden",
-                    background: loading ? "#9ca3af" : "linear-gradient(135deg, #0f2c63 0%, #1e40af 100%)",
+                    background: loading ? "#9ca3af" : "#0D1A63",
                     color: "white",
                     boxShadow: "0 8px 20px rgba(15, 44, 99, 0.3)",
                     marginBottom: "10px",
@@ -547,7 +559,7 @@ const ResetPassword = () => {
               alignItems: "center",
               justifyContent: "center",
               gap: "10px",
-              color: "#0f2c63",
+              color: "#0D1A63",
               textDecoration: "none",
               fontSize: "14px",
               fontWeight: "600",
@@ -558,7 +570,7 @@ const ResetPassword = () => {
               e.target.style.transform = "translateX(-5px)";
             }}
             onMouseLeave={(e) => {
-              e.target.style.color = "#0f2c63";
+              e.target.style.color = "#0D1A63";
               e.target.style.transform = "translateX(0)";
             }}
           >

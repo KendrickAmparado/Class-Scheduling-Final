@@ -88,7 +88,10 @@ export const generateDocumentBarcodeData = (options = {}) => {
  */
 export const generateSystemBarcode = (barcodeDataOptions, height = 50) => {
   const value = getBarcodeValue(barcodeDataOptions);
-  return generateBarcodeDataURL(value, { height, width: 2, displayValue: true });
+  // For PDF embedding we prefer the barcode image without the human-readable
+  // value printed below (displayValue=false) so the PDF layout can place
+  // the label text consistently and avoid overlapping the barcode bars.
+  return generateBarcodeDataURL(value, { height, width: 2, displayValue: false });
 };
 
 /**
