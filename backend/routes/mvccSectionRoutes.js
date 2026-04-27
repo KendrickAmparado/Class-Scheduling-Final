@@ -18,16 +18,18 @@ const router = express.Router();
  */
 router.get('/', async (req, res) => {
   try {
-    const { course, year, showArchived } = req.query;
+    const { course, year, schoolYear, semester, showArchived } = req.query;
     const query = {};
     if (course) query.course = course;
     if (year) query.year = year;
+    if (schoolYear) query.schoolYear = schoolYear;
+    if (semester) query.semester = semester;
     // By default, exclude archived sections unless explicitly requested
     if (showArchived !== 'true') {
       query.archived = false;
     }
 
-    const sections = await Section.find(query).select('name course year archived createdAt updatedAt _id __v').sort({ name: 1 }).lean();
+    const sections = await Section.find(query).select('name course year schoolYear semester archived createdAt updatedAt _id __v').sort({ name: 1 }).lean();
     // Return legacy plain array for frontend compatibility
     return res.json(sections || []);
   } catch (error) {
@@ -42,7 +44,7 @@ router.get('/', async (req, res) => {
  */
 router.post("/create-mvcc", async (req, res) => {
   try {
-    const { course, year, name } = req.body;
+    const { course, year, name, schoolYear = '', semester = '' } = req.body;
 
     if (!course || !year || !name) {
       return res.status(400).json({
@@ -59,13 +61,15 @@ router.post("/create-mvcc", async (req, res) => {
       course,
       year,
       name,
+      schoolYear,
+      semester,
       archived: false
     });
 
     if (existingSection) {
       return res.status(409).json({
         success: false,
-        message: `Section ${name} already exists in ${course} ${year}`,
+        message: `Section ${name} already exists in ${course} ${year} for the selected semester and school year`,
         code: "DUPLICATE_SECTION"
       });
     }
@@ -73,7 +77,9 @@ router.post("/create-mvcc", async (req, res) => {
     const newSection = new Section({
       course,
       year,
-      name
+      name,
+      schoolYear,
+      semester
     });
 
     await newSection.save();
@@ -192,6 +198,8 @@ router.get("/:id/version", async (req, res) => {
         __v: section.__v,
         course: section.course,
         year: section.year,
+        schoolYear: section.schoolYear,
+        semester: section.semester,
         name: section.name,
         archived: section.archived,
         createdAt: section.createdAt,
@@ -372,14 +380,27 @@ router.get("/stats/concurrency", async (req, res) => {
 // POST /create (legacy)
 router.post('/create', async (req, res) => {
   try {
-    const { course, year, name } = req.body;
+    const { course, year, name, schoolYear = '', semester = '' } = req.body;
     if (!course || !year || !name) return res.status(400).json({ success: false, message: 'Course, year, and name are required', code: 'VALIDATION_ERROR' });
 
     const transaction = new MVCCTransaction(req.userId || 'system', 'section_creation');
-    const existingSection = await Section.findOne({ course, year, name, archived: false });
-    if (existingSection) return res.status(409).json({ success: false, message: `Section ${name} already exists in ${course} ${year}`, code: 'DUPLICATE_SECTION' });
+    const existingSection = await Section.findOne({
+      course,
+      year,
+      name,
+      schoolYear,
+      semester,
+      archived: false
+    });
+    if (existingSection) {
+      return res.status(409).json({
+        success: false,
+        message: `Section ${name} already exists in ${course} ${year} for the selected semester and school year`,
+        code: 'DUPLICATE_SECTION'
+      });
+    }
 
-    const newSection = new Section({ course, year, name });
+    const newSection = new Section({ course, year, name, schoolYear, semester });
     await newSection.save();
     transaction.addOperation(newSection._id, 'create', newSection.__v, newSection);
     const txnRecord = transaction.commit();
@@ -425,11 +446,13 @@ router.put('/:id', async (req, res) => {
 // GET archived sections list (MUST be before /:id route to avoid route conflict)
 router.get('/archived/list', async (req, res) => {
   try {
-    const { course, year } = req.query;
+    const { course, year, schoolYear, semester } = req.query;
     const query = { archived: true };
     if (course) query.course = course;
     if (year) query.year = year;
-    const archived = await Section.find(query).select('name course year archived createdAt updatedAt _id').sort({ name: 1 }).lean();
+    if (schoolYear) query.schoolYear = schoolYear;
+    if (semester) query.semester = semester;
+    const archived = await Section.find(query).select('name course year schoolYear semester archived createdAt updatedAt _id').sort({ name: 1 }).lean();
     return res.json(archived || []);
   } catch (err) {
     console.error('Error fetching archived sections:', err);

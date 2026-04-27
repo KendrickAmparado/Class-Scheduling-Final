@@ -15,7 +15,7 @@ import Counter from "../models/Counter.js";
 import bcrypt from "bcrypt";
 import { withRetry, MVCCTransaction } from "../middleware/mvccTransaction.js";
 import { updateInstructorWithConflictResolution, updateWithVersionControl } from "../utils/mvccManager.js";
-import { listCalendarEvents, isGoogleCalendarConfigured } from "../services/googleCalendarService.js";
+import { listCalendarEvents, isGoogleCalendarConfigured, deleteCalendarEvent } from "../services/googleCalendarService.js";
 
 const router = express.Router();
 
@@ -174,7 +174,7 @@ router.get('/', async (req, res) => {
     
     // Return instructors in the legacy shape expected by the frontend
     const instructors = await Instructor.find(query)
-      .select('instructorId firstname lastname email contact department status createdAt updatedAt _id __v')
+      .select('instructorId firstname lastname email contact department schoolYear semester status createdAt updatedAt _id __v')
       .sort({ status: 1, lastname: 1, firstname: 1 })
       .lean();
 
@@ -194,7 +194,7 @@ router.get('/profile/by-email/:email', async (req, res) => {
   try {
     const emailParam = req.params.email;
     const instructor = await Instructor.findOne({ email: { $regex: new RegExp(`^${emailParam}$`, 'i') } })
-      .select('instructorId firstname lastname email contact department image status createdAt updatedAt _id __v')
+      .select('instructorId firstname lastname email contact department schoolYear semester image status createdAt updatedAt _id __v')
       .lean();
 
     if (!instructor) return res.status(404).json({ success: false, message: 'Instructor not found' });
@@ -219,7 +219,7 @@ router.get('/profile/me', async (req, res) => {
     }
 
     const instructor = await Instructor.findById(userId)
-      .select('instructorId firstname lastname email contact department image status createdAt updatedAt _id __v')
+      .select('instructorId firstname lastname email contact department schoolYear semester image status createdAt updatedAt _id __v')
       .lean();
 
     if (!instructor) {
@@ -271,7 +271,7 @@ router.post('/profile/image', verifyToken, upload.single('image'), async (req, r
 router.put("/:id/update-mvcc", async (req, res) => {
   try {
     const { id } = req.params;
-    const { version, firstname, lastname, email, contact, department, status } = req.body;
+    const { version, firstname, lastname, email, contact, department, schoolYear, semester, status } = req.body;
 
     if (version === undefined) {
       return res.status(400).json({
@@ -288,7 +288,7 @@ router.put("/:id/update-mvcc", async (req, res) => {
         Instructor,
         id,
         version,
-        { firstname, lastname, email: email?.toLowerCase(), contact, department, status },
+        { firstname, lastname, email: email?.toLowerCase(), contact, department, schoolYear, semester, status },
         req.userId || 'system'
       );
     }, 3, 100);
@@ -890,12 +890,12 @@ router.patch('/:id/restore', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { version, firstname, lastname, email, contact, department, status } = req.body;
+    const { version, firstname, lastname, email, contact, department, schoolYear, semester, status } = req.body;
 
     if (version !== undefined) {
       const transaction = new MVCCTransaction(req.userId || 'system', 'instructor_update');
       const updatedInstructor = await withRetry(async () => {
-        return await updateInstructorWithConflictResolution(Instructor, id, version, { firstname, lastname, email: email?.toLowerCase(), contact, department, status }, req.userId || 'system');
+        return await updateInstructorWithConflictResolution(Instructor, id, version, { firstname, lastname, email: email?.toLowerCase(), contact, department, schoolYear, semester, status }, req.userId || 'system');
       }, 3, 100);
 
       if (email) {
@@ -921,6 +921,8 @@ router.put('/:id', async (req, res) => {
     if (email !== undefined) instructor.email = email;
     if (contact !== undefined) instructor.contact = contact;
     if (department !== undefined) instructor.department = department;
+    if (schoolYear !== undefined) instructor.schoolYear = schoolYear;
+    if (semester !== undefined) instructor.semester = semester;
     if (status !== undefined) instructor.status = status;
     await instructor.save();
 
@@ -1009,6 +1011,28 @@ router.post("/complete-registration", async (req, res) => {
       success: false,
       message: "Internal server error during registration completion." 
     });
+  }
+});
+
+// Permanently delete instructor
+router.delete("/:id/permanent", async (req, res) => {
+  try {
+    const instructor = await Instructor.findByIdAndDelete(req.params.id);
+    if (!instructor) {
+      return res.status(404).json({ success: false, error: "Instructor not found" });
+    }
+    const instructorName = `${instructor.firstname} ${instructor.lastname}`;
+    await logActivity({
+      type: 'instructor-deleted',
+      message: `Instructor ${instructorName} permanently deleted by admin`,
+      source: 'admin',
+      link: '/admin/faculty-management',
+      meta: { instructorId: instructor.instructorId, email: instructor.email },
+      io: req.io
+    });
+    res.json({ success: true, message: "Instructor permanently deleted" });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 

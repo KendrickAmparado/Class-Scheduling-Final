@@ -4,7 +4,7 @@ import InstructorHeader from "../common/InstructorHeader.jsx";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faDownload, faFileAlt, faCalendarAlt, faClock,
-  faSearch, faDoorOpen, faGraduationCap, faTable, faChartBar,
+  faSearch, faDoorOpen, faGraduationCap, faTable, faChartBar, faFileExport,
 } from "@fortawesome/free-solid-svg-icons";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import {
@@ -12,6 +12,7 @@ import {
   timeStringToMinutes,
   TIME_SLOT_CONFIGS,
 } from "../../utils/timeUtils.js";
+import { scheduleTimeSlots, allTimeSlots, scheduleDays } from "../../data/scheduleTimeSlots.js";
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import XLSX from 'xlsx-js-style';
@@ -149,7 +150,11 @@ const InstructorReports = () => {
     }
     const course = String(courseVal || "").trim();
     const year = String(yearVal || "").trim();
-    const day = String(raw.day || raw.Day || "").trim();
+    let day = String(raw.day || raw.Day || "").trim();
+    // Decode HTML entities in day field
+    for (let i = 0; i < 5; i++) {
+      day = day.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+    }
     const { display: time, startMinutes, endMinutes } = normalizeTimeRange(timeRaw);
     return { day, time, timeDisplay: time, startMinutes, endMinutes, subject, course, year, section, room, _id: raw._id };
   }, [normalizeTimeRange]);
@@ -232,7 +237,14 @@ const InstructorReports = () => {
             if (byNameRes.ok) {
               const byNameData = await byNameRes.json();
               const byName = normalize(byNameData);
-              const keyOf = (s) => `${s._id || ''}|${s.day}|${s.time}|${s.subject}`;
+              const keyOf = (s) => {
+                // Decode HTML entities in day field for key generation
+                let decodedDay = s.day || '';
+                for (let i = 0; i < 5; i++) {
+                  decodedDay = decodedDay.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+                }
+                return `${s._id || ''}|${decodedDay}|${s.time}|${s.subject}`;
+              };
               const map = new Map(merged.map((s) => [keyOf(s), s]));
               byName.forEach((s) => { if (s) map.set(keyOf(s), s); });
               merged = Array.from(map.values());
@@ -392,10 +404,18 @@ const InstructorReports = () => {
   const sortSchedule = useCallback((schedules, key, direction) => {
     return [...schedules].sort((a, b) => {
       let aValue, bValue;
+      // Decode HTML entities in day field for sorting
+      const decodeDay = (dayStr) => {
+        let decoded = dayStr || '';
+        for (let i = 0; i < 5; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        return decoded;
+      };
       switch (key) {
         case "day":
-          aValue = getDayOrder(a.day);
-          bValue = getDayOrder(b.day);
+          aValue = getDayOrder(decodeDay(a.day));
+          bValue = getDayOrder(decodeDay(b.day));
           break;
         case "time":
           {
@@ -444,20 +464,36 @@ const InstructorReports = () => {
       const q = searchTerm.toLowerCase();
       filtered = filtered.filter((s) => {
         const courseYear = `${s.course || ""} ${s.year || ""}`.toLowerCase();
+        // Decode HTML entities in day field for search
+        const decodeDay = (dayStr) => {
+          let decoded = dayStr || '';
+          for (let i = 0; i < 5; i++) {
+            decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+          }
+          return decoded;
+        };
         return (
           (s.subject || "").toLowerCase().includes(q) ||
           courseYear.includes(q) ||
           (s.room || "").toLowerCase().includes(q) ||
           (s.section || "").toLowerCase().includes(q) ||
-          (s.day || "").toLowerCase().includes(q)
+          decodeDay(s.day).toLowerCase().includes(q)
         );
       });
     }
 
     // Day filter (supports multi-day entries)
     if (filterDay !== "All Days") {
+      // Decode HTML entities in day field for filtering
+      const decodeDay = (dayStr) => {
+        let decoded = dayStr || '';
+        for (let i = 0; i < 5; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        return decoded;
+      };
       filtered = filtered.filter((schedule) =>
-        scheduleIncludesDay(schedule.day, filterDay)
+        scheduleIncludesDay(decodeDay(schedule.day), filterDay)
       );
     }
 
@@ -621,7 +657,15 @@ const InstructorReports = () => {
 
     // Prepare table data
     const tableData = sortedSchedules.map(schedule => [
-      schedule.day || '',
+      (() => {
+        // Decode HTML entities in day field for display
+        let decoded = schedule.day || '';
+        for (let i = 0; i < 5; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        // Remove duplicates and join
+        return [...new Set(decoded.split(/[\s,/]+/).filter(Boolean))].join('/');
+      })(),
       schedule.timeDisplay || schedule.time || '',
       schedule.subject || '',
       `${schedule.course || ''} ${schedule.year || ''} - ${schedule.section || ''}`.trim(),
@@ -761,6 +805,261 @@ const InstructorReports = () => {
       openPreview({ type: 'pdf', url });
     } catch (error) {
       console.error('Error exporting PDF:', error);
+      alert('Failed to export PDF. Please try again.');
+    }
+  };
+
+  // Academic Teaching Load PDF Export (Official Format)
+  const exportAcademicTeachingLoad = async () => {
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 15;
+      const contentWidth = pageWidth - (margin * 2);
+
+      // Helper to draw table cell borders
+      const drawCell = (x, y, width, height) => {
+        doc.rect(x, y, width, height);
+      };
+
+      // Helper to wrap text and get height needed
+      const getTextHeight = (text, maxWidth, fontSize) => {
+        doc.setFontSize(fontSize);
+        const lines = doc.splitTextToSize(text, maxWidth);
+        return lines.length * (fontSize * 0.35);
+      };
+
+      // Start position
+      let currentY = 20;
+
+      // Title: ACADEMIC TEACHING LOAD
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(16);
+      doc.text('ACADEMIC TEACHING LOAD', pageWidth / 2, currentY, { align: 'center' });
+      currentY += 15;
+
+      // Meta Info Table
+      const metaColWidths = [35, contentWidth * 0.45, 35, contentWidth * 0.35];
+      const metaRowHeight = 8;
+
+      // Row 1: College | [Value] | Department | [Value]
+      let x = margin;
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(10);
+      drawCell(x, currentY, metaColWidths[0], metaRowHeight);
+      doc.text('College', x + 2, currentY + 5);
+      x += metaColWidths[0];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[1], metaRowHeight);
+      doc.text('College of Technologies', x + 2, currentY + 5);
+      x += metaColWidths[1];
+
+      doc.setFont(undefined, 'bold');
+      drawCell(x, currentY, metaColWidths[2], metaRowHeight);
+      doc.text('Department', x + 2, currentY + 5);
+      x += metaColWidths[2];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[3], metaRowHeight);
+      doc.text(instructorData.department || 'Information Technology', x + 2, currentY + 5);
+
+      currentY += metaRowHeight;
+
+      // Row 2: Semester | [Value] | School Year | [Value]
+      x = margin;
+      doc.setFont(undefined, 'bold');
+      drawCell(x, currentY, metaColWidths[0], metaRowHeight);
+      doc.text('Semester', x + 2, currentY + 5);
+      x += metaColWidths[0];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[1], metaRowHeight);
+      doc.text('1st Semester', x + 2, currentY + 5);
+      x += metaColWidths[1];
+
+      doc.setFont(undefined, 'bold');
+      drawCell(x, currentY, metaColWidths[2], metaRowHeight);
+      doc.text('School Year', x + 2, currentY + 5);
+      x += metaColWidths[2];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[3], metaRowHeight);
+      doc.text('2024-2025', x + 2, currentY + 5);
+
+      currentY += metaRowHeight;
+
+      // Row 3: Name of Faculty (spans all columns)
+      x = margin;
+      drawCell(x, currentY, metaColWidths[0], metaRowHeight);
+      doc.setFont(undefined, 'bold');
+      doc.text('Name of Faculty', x + 2, currentY + 5);
+      x += metaColWidths[0];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[1] + metaColWidths[2] + metaColWidths[3], metaRowHeight);
+      const facultyName = `${instructorData.firstname || ''} ${instructorData.lastname || ''}`.toUpperCase();
+      doc.text(facultyName || 'JOSEPH L. ABELLA', x + 2, currentY + 5);
+
+      currentY += metaRowHeight + 10;
+
+      // Message
+      doc.setFont(undefined, 'italic');
+      doc.setFontSize(10);
+      doc.text('Please be informed of your academic teaching load this semester.', margin, currentY);
+      currentY += 10;
+
+      // Schedule Table
+      const colWidths = [25, 35, contentWidth - 25 - 35 - 20 - 25, 20, 25];
+      const headers = ['DAY', 'TIME', 'COURSE CODE & DESCRIPTIVE TITLE', 'UNITS', 'ROOM'];
+
+      // Helper to decode HTML entities in day field
+      const decodeDay = (day) => {
+        if (!day) return '';
+        let decoded = day;
+        // Decode multiple times to handle nested encoding
+        for (let i = 0; i < 5; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        return decoded;
+      };
+
+      const formatDayDisplay = (day) => {
+        const dayAbbreviations = {
+          monday: 'Mon',
+          tuesday: 'Tue',
+          wednesday: 'Wed',
+          thursday: 'Thu',
+          friday: 'Fri',
+          saturday: 'Sat',
+          sunday: 'Sun'
+        };
+
+        const normalizedDays = decodeDay(day)
+          .split(/[/,]/)
+          .map(part => part.trim())
+          .filter(Boolean)
+          .map((part) => {
+            const key = part.toLowerCase();
+            if (dayAbbreviations[key]) return dayAbbreviations[key];
+            return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+          });
+        return [...new Set(normalizedDays)].join('/');
+      };
+
+      const getScheduleUnits = (schedule) => {
+        const rawUnits = schedule?.units ?? schedule?.creditUnits;
+        const parsedUnits = Number(rawUnits);
+        if (Number.isFinite(parsedUnits) && parsedUnits > 0) return parsedUnits;
+        return 5;
+      };
+
+      const formatUnits = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, ''));
+
+      // Prepare table data - display all time slots from configuration
+      const tableBody = [];
+
+      // Map to group schedules by day and time
+      const schedulesByDayTime = {};
+      instructorSchedule.forEach((schedule) => {
+        const dayKey = decodeDay(schedule.day).toLowerCase();
+        const timeKey = schedule.timeDisplay || schedule.time || '';
+        const key = `${dayKey}|${timeKey}`;
+        schedulesByDayTime[key] = schedule;
+        // Also try the time with "start - end" format in case schedule.time is just start time
+        if (timeKey && !timeKey.includes('-')) {
+          const slot = allTimeSlots.find(s => s.start === timeKey || s.start.replace(' ', '') === timeKey.replace(' ', ''));
+          if (slot) {
+            const formattedTime = `${slot.start} - ${slot.end}`;
+            const key2 = `${dayKey}|${formattedTime}`;
+            schedulesByDayTime[key2] = schedule;
+          }
+        }
+      });
+
+      // Get the day configurations in order
+      const dayConfigs = [
+        { key: 'monday/thursday', label: 'Mon/Thurs' },
+        { key: 'wednesday', label: 'Wed' },
+        { key: 'tuesday/friday', label: 'Tue/Fri' }
+      ];
+
+      // Build rows for all time slots for each day
+      dayConfigs.forEach((dayConfig) => {
+        const timeSlots = scheduleTimeSlots[dayConfig.key] || [];
+        timeSlots.forEach((slot, index) => {
+          const timeDisplay = `${slot.start} - ${slot.end}`;
+          const dayLabel = index === 0 ? dayConfig.label : ''; // Only show day on first time slot
+          
+          // Check if there's a schedule for this day/time combination
+          const key = `${dayConfig.key}|${timeDisplay}`;
+          const schedule = schedulesByDayTime[key];
+
+          if (schedule) {
+            const units = getScheduleUnits(schedule);
+            const courseSection = `${schedule.subject || ''}${schedule.subject && (schedule.course || schedule.year || schedule.section) ? ' (' : ''}${schedule.course?.toUpperCase() || ''}${schedule.course && schedule.year ? ' ' : ''}${schedule.year || ''}${schedule.section ? schedule.section : ''}${schedule.subject && (schedule.course || schedule.year || schedule.section) ? ')' : ''}`;
+            tableBody.push([
+              dayLabel,
+              timeDisplay,
+              courseSection,
+              formatUnits(units),
+              schedule.room || ''
+            ]);
+          } else {
+            // Empty row for unscheduled time slot
+            tableBody.push([dayLabel, timeDisplay, '', '', '']);
+          }
+        });
+      });
+
+      // Generate table
+      doc.autoTable({
+        startY: currentY,
+        head: [headers],
+        body: tableBody,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          fontStyle: 'bold',
+          fontSize: 10,
+          halign: 'center',
+          valign: 'middle',
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5
+        },
+        bodyStyles: {
+          textColor: [0, 0, 0],
+          fontSize: 9,
+          halign: 'left',
+          valign: 'middle',
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5
+        },
+        columnStyles: {
+          0: { cellWidth: colWidths[0], halign: 'center' },
+          1: { cellWidth: colWidths[1], halign: 'center' },
+          2: { cellWidth: colWidths[2] },
+          3: { cellWidth: colWidths[3], halign: 'center' },
+          4: { cellWidth: colWidths[4], halign: 'center' }
+        },
+        margin: { left: margin, right: margin },
+        styles: {
+          cellPadding: { top: 4, bottom: 4, left: 5, right: 5 },
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5
+        },
+        alternateRowStyles: {
+          fillColor: [255, 255, 255]
+        }
+      });
+
+      // Create PDF preview
+      const pdfBlob = doc.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      openPreview({ type: 'pdf', url });
+    } catch (error) {
+      console.error('Error exporting Academic Teaching Load PDF:', error);
       alert('Failed to export PDF. Please try again.');
     }
   };
@@ -1609,16 +1908,42 @@ const InstructorReports = () => {
       <InstructorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <InstructorHeader onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <div className="dashboard-content" style={{ marginTop: '140px', background: '#fafafa' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '800', color: '#1f2937' }}>
-            Class Reports
-          </h2>
-          <p style={{ margin: '0 0 16px 0', color: '#6b7280', fontSize: '14px', fontWeight: '500' }}>
-            Teaching Reports & Schedules
-            {instructorData.firstname && instructorData.lastname && ` - ${instructorData.firstname} ${instructorData.lastname}`}
-            {instructorData.department && ` - ${instructorData.department}`}
-            {instructorData.instructorId && ` - ID-${instructorData.instructorId}`}
-          </p>
+        <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+          {/* Reports Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faFileExport} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Class Reports
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Teaching Reports & Schedules
+                {instructorData.firstname && instructorData.lastname && ` - ${instructorData.firstname} ${instructorData.lastname}`}
+                {instructorData.department && <span style={{ color: 'rgba(255, 255, 255, 0.7)' }}> - {instructorData.department}</span>}
+                {instructorData.instructorId && <span style={{ color: 'rgba(255, 255, 255, 0.7)' }}> - ID-{instructorData.instructorId}</span>}
+              </p>
+            </div>
+          </div>
           {/* Action/Search Bar */}
           <div style={{ display: 'flex', gap: 18, alignItems: 'center', background: '#fff', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)', borderRadius: 12, padding: '16px 20px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <div style={{ display: "flex", gap: 8 }}>
@@ -1633,6 +1958,10 @@ const InstructorReports = () => {
             <button onClick={exportToPDF} style={{ padding: '10px 17px', borderRadius: 10, fontWeight: 700, border: 'none', background: '#dc2626', color: 'white', cursor: 'pointer', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 2px 10px rgba(220, 38, 38, 0.2)', transition: 'all 0.2s ease' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#b91c1c'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(220, 38, 38, 0.3)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#dc2626'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(220, 38, 38, 0.2)'; }}>
               <FontAwesomeIcon icon={faDownload}/>
               PDF
+          </button>
+            <button onClick={exportAcademicTeachingLoad} style={{ padding: '10px 17px', borderRadius: 10, fontWeight: 700, border: 'none', background: '#16a34a', color: 'white', cursor: 'pointer', fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 2px 10px rgba(22, 163, 74, 0.2)', transition: 'all 0.2s ease' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#15803d'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(22, 163, 74, 0.3)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#16a34a'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(22, 163, 74, 0.2)'; }}>
+              <FontAwesomeIcon icon={faFileAlt}/>
+              Teaching Load
           </button>
             <button onClick={exportToExcel} style={{ padding: '10px 17px', borderRadius: 10, fontWeight: 700, border: 'none', background: '#0e7490', color: 'white', cursor: 'pointer', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 2px 10px rgba(14, 116, 144, 0.2)', transition: 'all 0.2s ease' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#155e75'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(14, 116, 144, 0.3)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#0e7490'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(14, 116, 144, 0.2)'; }}>
               <FontAwesomeIcon icon={faDownload}/>

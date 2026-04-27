@@ -13,6 +13,17 @@ import EmailNotification from '../models/EmailNotification.js';
 
 const router = express.Router();
 
+// Helper function to decode HTML entities
+const decodeHTMLEntities = (str) => {
+  if (!str || typeof str !== 'string') return str;
+  let decoded = str;
+  // Decode multiple times to handle nested encoding
+  for (let i = 0; i < 5; i++) {
+    decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+  }
+  return decoded;
+};
+
 const DAY_START_MINUTES = 7 * 60;  // 7:00 AM
 const DAY_END_MINUTES = 21 * 60;   // 9:00 PM
 
@@ -142,10 +153,13 @@ router.post("/create", async (req, res) => {
   try {
     const { course, year, section, subject, instructor, instructorEmail, day, time, room } = req.body;
 
+    // Decode HTML entities in day field
+    const decodedDay = decodeHTMLEntities(day);
+
     let instructorEmailFinal = instructorEmail ? String(instructorEmail).trim().toLowerCase() : undefined;
     let instructorNameFinal = instructor ? String(instructor).trim() : undefined;
 
-    if (!course || !year || !section || !subject || !instructorNameFinal || !day || !time || !room) {
+    if (!course || !year || !section || !subject || !instructorNameFinal || !decodedDay || !time || !room) {
       return res.status(400).json({ success: false, message: "All fields are required." });
     }
 
@@ -180,31 +194,31 @@ router.post("/create", async (req, res) => {
     }
     const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
     // Room conflicts
-    const roomConflicts = await Schedule.find({ room, day }).lean();
+    const roomConflicts = await Schedule.find({ room, day: decodedDay }).lean();
     const hasRoomConflict = roomConflicts.some(s => {
       const [st, et] = String(s.time || '').split(' - ').map(x=>x.trim());
       const sMin = toMinutes(st), eMin = toMinutes(et);
       return overlaps(startMin, endMin, sMin, eMin);
     });
     if (hasRoomConflict) {
-      return res.status(409).json({ success: false, message: `Room ${room} is occupied at ${day} ${time}` });
+      return res.status(409).json({ success: false, message: `Room ${room} is occupied at ${decodedDay} ${time}` });
     }
     // Instructor conflicts
-    const instructorConflicts = await Schedule.find({ instructor: instructorNameFinal, day }).lean();
+    const instructorConflicts = await Schedule.find({ instructor: instructorNameFinal, day: decodedDay }).lean();
     const hasInstructorConflict = instructorConflicts.some(s => {
       const [st, et] = String(s.time || '').split(' - ').map(x=>x.trim());
       const sMin = toMinutes(st), eMin = toMinutes(et);
       return overlaps(startMin, endMin, sMin, eMin);
     });
     if (hasInstructorConflict) {
-      return res.status(409).json({ success: false, message: `${instructorNameFinal} already has a schedule at ${day} ${time}` });
+      return res.status(409).json({ success: false, message: `${instructorNameFinal} already has a schedule at ${decodedDay} ${time}` });
     }
 
     const newSchedule = new Schedule({
       course, year, section, subject,
       instructor: instructorNameFinal,
       instructorEmail: instructorEmailFinal,
-      day, time, room
+      day: [...new Set(decodedDay.split(/[\s,/]+/).filter(Boolean))].join('/'), time, room
     });
 
     await newSchedule.save();
@@ -469,6 +483,9 @@ router.put('/:id', async (req, res) => {
     const scheduleId = req.params.id;
     const { course, year, section, subject, instructor, instructorEmail, day, time, room, version } = req.body;
 
+    // Decode HTML entities in day field
+    const decodedDay = decodeHTMLEntities(day);
+
     // Find the existing schedule
     const existingSchedule = await Schedule.findById(scheduleId);
     if (!existingSchedule) {
@@ -478,8 +495,8 @@ router.put('/:id', async (req, res) => {
     // MVCC Version check - if version is provided, validate it matches
     if (version !== undefined && version !== null) {
       if (existingSchedule.__v !== version) {
-        return res.status(409).json({ 
-          success: false, 
+        return res.status(409).json({
+          success: false,
           message: "Schedule was modified by another user. Please refresh and try again.",
           currentVersion: existingSchedule.__v
         });
@@ -489,7 +506,7 @@ router.put('/:id', async (req, res) => {
     let instructorEmailFinal = instructorEmail ? String(instructorEmail).trim().toLowerCase() : undefined;
     let instructorNameFinal = instructor ? String(instructor).trim() : undefined;
 
-    if (!course || !year || !section || !subject || !instructorNameFinal || !day || !time || !room) {
+    if (!course || !year || !section || !subject || !instructorNameFinal || !decodedDay || !time || !room) {
       return res.status(400).json({ success: false, message: "All fields are required." });
     }
 
@@ -522,9 +539,9 @@ router.put('/:id', async (req, res) => {
     const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
     
     // Room conflicts - exclude current schedule
-    const roomConflicts = await Schedule.find({ 
-      room, 
-      day,
+    const roomConflicts = await Schedule.find({
+      room,
+      day: decodedDay,
       _id: { $ne: scheduleId } // Exclude the schedule being edited
     }).lean();
     const hasRoomConflict = roomConflicts.some(s => {
@@ -533,13 +550,13 @@ router.put('/:id', async (req, res) => {
       return overlaps(startMin, endMin, sMin, eMin);
     });
     if (hasRoomConflict) {
-      return res.status(409).json({ success: false, message: `Room ${room} is occupied at ${day} ${time}` });
+      return res.status(409).json({ success: false, message: `Room ${room} is occupied at ${decodedDay} ${time}` });
     }
-    
+
     // Instructor conflicts - exclude current schedule
-    const instructorConflicts = await Schedule.find({ 
-      instructor: instructorNameFinal, 
-      day,
+    const instructorConflicts = await Schedule.find({
+      instructor: instructorNameFinal,
+      day: decodedDay,
       _id: { $ne: scheduleId } // Exclude the schedule being edited
     }).lean();
     const hasInstructorConflict = instructorConflicts.some(s => {
@@ -548,7 +565,7 @@ router.put('/:id', async (req, res) => {
       return overlaps(startMin, endMin, sMin, eMin);
     });
     if (hasInstructorConflict) {
-      return res.status(409).json({ success: false, message: `${instructorNameFinal} already has a schedule at ${day} ${time}` });
+      return res.status(409).json({ success: false, message: `${instructorNameFinal} already has a schedule at ${decodedDay} ${time}` });
     }
 
     // Store old values for notification comparison
@@ -563,7 +580,7 @@ router.put('/:id', async (req, res) => {
     existingSchedule.subject = subject;
     existingSchedule.instructor = instructorNameFinal;
     existingSchedule.instructorEmail = instructorEmailFinal;
-    existingSchedule.day = day;
+    existingSchedule.day = [...new Set(decodedDay.split(/[\s,/]+/).filter(Boolean))].join('/');
     existingSchedule.time = time;
     existingSchedule.room = room;
 

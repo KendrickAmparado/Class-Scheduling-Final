@@ -15,6 +15,7 @@ import {
   faFileAlt,
   faCog,
   faArrowRight,
+  faChartLine,
 } from '@fortawesome/free-solid-svg-icons';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -221,12 +222,38 @@ const AdminDashboard = () => {
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: 'var(--card-bg)' }}>
         <Header title="Admin Dashboard" onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
         <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: 'var(--card-bg)' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>
-            Welcome to the Admin Dashboard
-          </h2>
-          <p style={{ margin: '0 0 24px 0', fontSize: '14px', color: '#6b7280', fontWeight: '500' }}>
-            Manage your class scheduling system efficiently with real-time insights and analytics
-          </p>
+          {/* Welcome Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faChartLine} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Welcome to the Admin Dashboard
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Manage your class scheduling system efficiently with real-time insights and analytics
+              </p>
+            </div>
+          </div>
           {/* Quick Actions Section */}
           <div style={{
             display: 'grid',

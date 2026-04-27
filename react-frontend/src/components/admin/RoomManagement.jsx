@@ -11,7 +11,8 @@ import {
   faCheckCircle,
   faExclamationTriangle,
   faTools,
-  faArchive
+  faArchive,
+  faBuilding
 } from '@fortawesome/free-solid-svg-icons';
 import apiClient from '../../services/apiClient.js';
 import { useToast } from '../common/ToastProvider.jsx';
@@ -227,6 +228,30 @@ const RoomManagement = () => {
     }
   };
 
+  const handleDeleteRoomPermanently = (room) => {
+    setConfirmDialog({
+      show: true,
+      title: 'Delete Permanently',
+      message: `Are you sure you want to permanently delete room "${room.room}"? This action cannot be undone.`,
+      onConfirm: async () => {
+        try {
+          const res = await apiClient.delete(`/api/rooms/${room._id}/permanent`);
+          if (res.data.success) {
+            showToast('Room deleted permanently!', 'success');
+            setArchivedRooms(archivedRooms.filter(r => r._id !== room._id));
+          } else {
+            showToast(res.data.message || 'Failed to delete room', 'error');
+          }
+        } catch (err) {
+          console.error('Delete room failed:', err);
+          showToast('Server error while deleting room.', 'error');
+        }
+        setConfirmDialog({ show: false, title: '', message: '', onConfirm: null, destructive: true });
+      },
+      destructive: true
+    });
+  };
+
 
   const fetchArchivedRooms = async () => {
     setLoadingArchived(true);
@@ -351,9 +376,39 @@ const RoomManagement = () => {
 
           {/* Popup removed - using Toast system now */}
 
-          <div className="dashboard-content" style={{ marginTop: '140px', background: '#fafafa' }}>
-            <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>Room Management</h2>
-            <p style={{ margin: '0 0 24px 0', color: '#6b7280', fontSize: '14px', fontWeight: '500' }}>Manage classrooms and computer laboratories efficiently</p>
+          <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+            {/* Header Card */}
+            <div style={{
+              background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+              borderRadius: '16px',
+              padding: '28px 32px',
+              marginBottom: '32px',
+              boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '20px'
+            }}>
+              <div style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '14px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)'
+              }}>
+                <FontAwesomeIcon icon={faBuilding} style={{ fontSize: '32px', color: '#ffffff' }} />
+              </div>
+              <div>
+                <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                  Room Management
+                </h2>
+                <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                  Manage classrooms and computer laboratories efficiently
+                </p>
+              </div>
+            </div>
 
             {/* Stats and Actions Card */}
             <div style={{
@@ -596,7 +651,7 @@ const RoomManagement = () => {
             ) : (
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                gridTemplateColumns: 'repeat(3, 1fr)',
                 gap: '20px',
               }}>
                 {filteredRooms.map((room) => {
@@ -608,13 +663,14 @@ const RoomManagement = () => {
                       style={{
                         background: '#ffffff',
                         borderRadius: '14px',
-                        padding: '20px',
+                        padding: '28px',
                         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.05)',
                         border: '1px solid rgba(15, 44, 99, 0.1)',
                         cursor: 'pointer',
                         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                         position: 'relative',
                         overflow: 'hidden',
+                        minHeight: '140px',
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.transform = 'translateY(-4px)';
@@ -1303,6 +1359,7 @@ const RoomManagement = () => {
                       </div>
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button onClick={() => handleRestoreRoom(r)} style={{ padding: '8px 12px', background: '#059669', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.background = '#047857'} onMouseLeave={(e) => e.currentTarget.style.background = '#059669'}>Restore</button>
+                        <button onClick={() => handleDeleteRoomPermanently(r)} style={{ padding: '8px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.background = '#b91c1c'} onMouseLeave={(e) => e.currentTarget.style.background = '#dc2626'}>Delete Permanently</button>
                       </div>
                     </div>
                   ))}

@@ -402,38 +402,37 @@ const AdminSettings = () => {
           marginRight: 'auto',
           width: '100%'
         }}>
-          {/* Header Section */}
-          <div style={{ 
-            textAlign: 'center', 
-            marginBottom: '40px',
-            paddingBottom: '24px',
-            borderBottom: '2px solid rgba(15, 44, 99, 0.08)'
+          {/* Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
           }}>
-            <h1 style={{ 
-              margin: '0 0 10px 0', 
-              fontSize: '30px', 
-              fontWeight: '800', 
-              color: '#1e293b', 
-              letterSpacing: '-0.6px', 
-              background: 'linear-gradient(135deg, #0D1A63 0%, #0D1A63 100%)', 
-              WebkitBackgroundClip: 'text', 
-              WebkitTextFillColor: 'transparent', 
-              backgroundClip: 'text' 
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
             }}>
-              System Settings
-            </h1>
-            <p style={{ 
-              margin: '0', 
-              color: '#64748b', 
-              fontSize: '15px', 
-              lineHeight: '1.6', 
-              fontWeight: '400', 
-              maxWidth: '600px',
-              marginLeft: 'auto',
-              marginRight: 'auto'
-            }}>
-              Manage system configuration, monitor activities, and maintain system integrity
-            </p>
+              <FontAwesomeIcon icon={faGear} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                System Settings
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Manage system configuration, monitor activities, and maintain system integrity
+              </p>
+            </div>
           </div>
 
           {/* Main Content Layout - Enhanced */}

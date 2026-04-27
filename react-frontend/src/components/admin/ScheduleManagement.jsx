@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGraduationCap,
   faCode,
   faChevronRight,
+  faCalendarAlt,
 } from '@fortawesome/free-solid-svg-icons';
 import Sidebar from '../common/Sidebar.jsx';
 import Header from '../common/Header.jsx';
@@ -12,6 +13,26 @@ import Header from '../common/Header.jsx';
 const ScheduleManagement = () => {
   const navigate = useNavigate();
   const [hoveredCard, setHoveredCard] = useState(null);
+  const currentYear = new Date().getFullYear();
+  const defaultSchoolYear = `${currentYear}-${currentYear + 1}`;
+  const defaultSemester = '1st Semester';
+
+  const [selectedSchoolYear, setSelectedSchoolYear] = useState(() => {
+    const storedSchoolYear = localStorage.getItem('scheduleManagement.schoolYear');
+    return storedSchoolYear || defaultSchoolYear;
+  });
+  const [selectedSemester, setSelectedSemester] = useState(() => {
+    const storedSemester = localStorage.getItem('scheduleManagement.semester');
+    return storedSemester === '2nd Semester' ? '2nd Semester' : defaultSemester;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('scheduleManagement.schoolYear', selectedSchoolYear);
+  }, [selectedSchoolYear]);
+
+  useEffect(() => {
+    localStorage.setItem('scheduleManagement.semester', selectedSemester);
+  }, [selectedSemester]);
 
   const courses = [
     {
@@ -43,8 +64,59 @@ const ScheduleManagement = () => {
     { id: '4thyear', label: '4th Year', year: 4, description: 'Capstone projects' }
   ];
 
+  const filterPanelStyle = {
+    background: '#ffffff',
+    padding: '24px',
+    borderRadius: '20px',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+    border: '1px solid rgba(226, 232, 240, 0.8)',
+    marginBottom: '24px',
+    position: 'relative',
+    overflow: 'hidden',
+  };
+
+  const filterGridStyle = {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+    gap: '18px',
+  };
+
+  const filterFieldStyle = {
+    padding: '16px 18px',
+    background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+    border: '1px solid #e2e8f0',
+    borderRadius: '16px',
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.75)',
+  };
+
+  const filterLabelStyle = {
+    display: 'block',
+    fontSize: '12px',
+    color: '#0f172a',
+    fontWeight: '800',
+    marginBottom: '8px',
+    letterSpacing: '0.3px',
+  };
+
+  const filterSelectStyle = {
+    width: '100%',
+    padding: '14px 16px',
+    borderRadius: '14px',
+    border: '2px solid #dbe2ea',
+    fontSize: '15px',
+    fontWeight: '600',
+    color: '#0f172a',
+    background: '#ffffff',
+    outline: 'none',
+    boxSizing: 'border-box',
+  };
+
   const handleYearClick = (courseId, yearId) => {
-    navigate(`/admin/schedule-management/${courseId}/${yearId}`);
+    const params = new URLSearchParams({
+      schoolYear: selectedSchoolYear,
+      semester: selectedSemester,
+    });
+    navigate(`/admin/schedule-management/${courseId}/${yearId}?${params.toString()}`);
   };
 
   return (
@@ -53,12 +125,75 @@ const ScheduleManagement = () => {
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <Header title="Schedule Management" />
         <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>
-            Schedule Management
-          </h2>
-          <p style={{ margin: '0 0 24px 0', fontSize: '14px', color: '#6b7280', fontWeight: '500' }}>
-            Select a course and year level to manage class schedules, view sections, and organize academic timetables
-          </p>
+          {/* Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faCalendarAlt} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Schedule Management
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Select a course and year level to manage class schedules, view sections, and organize academic timetables
+              </p>
+            </div>
+          </div>
+          <div style={filterPanelStyle}>
+            <div style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: '4px',
+              background: 'linear-gradient(135deg, #0D1A63 0%, #1d4ed8 100%)',
+            }} />
+            <div style={filterGridStyle}>
+              <div style={filterFieldStyle}>
+                <label style={filterLabelStyle}>
+                School Year
+                </label>
+                <input
+                  type="text"
+                  value={selectedSchoolYear}
+                  onChange={(e) => setSelectedSchoolYear(e.target.value)}
+                  style={filterSelectStyle}
+                  placeholder="e.g. 2025-2026"
+                />
+              </div>
+              <div style={filterFieldStyle}>
+                <label style={filterLabelStyle}>
+                Semester
+                </label>
+                <select
+                  value={selectedSemester}
+                  onChange={(e) => setSelectedSemester(e.target.value)}
+                  style={filterSelectStyle}
+                >
+                  <option value="1st Semester">1st Semester</option>
+                  <option value="2nd Semester">2nd Semester</option>
+                </select>
+              </div>
+            </div>
+          </div>
           <div style={{
             margin: '0 0 24px 0',
             padding: '12px 16px',

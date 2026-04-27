@@ -4,12 +4,36 @@ import Alert from '../models/Alert.js';
 import { detectAndEmitChange } from '../utils/dataChangeDetector.js';
 
 export const createSection = async (req, res) => {
-  const { course, year, name } = req.body;
+  const { course, year, name, schoolYear, semester } = req.body;
   if (!course || !year || !name) {
     return res.json({ success: false, message: 'Missing required fields' });
   }
   try {
-    const newSection = new Section({ course, year, name });
+    const normalizedSchoolYear = schoolYear || '';
+    const normalizedSemester = semester || '';
+
+    const existingSection = await Section.findOne({
+      course,
+      year,
+      name,
+      schoolYear: normalizedSchoolYear,
+      semester: normalizedSemester,
+    });
+
+    if (existingSection) {
+      return res.status(409).json({
+        success: false,
+        message: `Section ${name} already exists for the selected semester and school year`,
+      });
+    }
+
+    const newSection = new Section({
+      course,
+      year,
+      name,
+      schoolYear: normalizedSchoolYear,
+      semester: normalizedSemester,
+    });
     await newSection.save();
 
     const alert = await Alert.create({
@@ -22,17 +46,23 @@ export const createSection = async (req, res) => {
     res.json({ success: true, section: newSection });
   } catch (error) {
     console.error('Error creating section:', error);
+    if (error?.code === 11000) {
+      return res.status(409).json({ success: false, message: 'This section already exists for the selected semester and school year' });
+    }
     res.json({ success: false, message: 'Error saving section' });
   }
 };
 
 export const getSections = async (req, res) => {
-  const { course, year } = req.query;
+  const { course, year, schoolYear, semester } = req.query;
   if (!course || !year) {
     return res.json({ success: false, message: 'Missing course or year query' });
   }
   try {
-    const sections = await Section.find({ course, year, archived: false });
+    const query = { course, year, archived: false };
+    if (schoolYear) query.schoolYear = { $in: [schoolYear, '', null] };
+    if (semester) query.semester = { $in: [semester, '', null] };
+    const sections = await Section.find(query);
     detectAndEmitChange('sections', sections, req.io, 'data-updated:sections');
     res.json(sections);
   } catch (error) {
@@ -43,10 +73,12 @@ export const getSections = async (req, res) => {
 
 export const getArchivedSections = async (req, res) => {
   try {
-    const { course, year } = req.query;
+    const { course, year, schoolYear, semester } = req.query;
     const filter = { archived: true };
     if (course) filter.course = course;
     if (year) filter.year = year;
+    if (schoolYear) filter.schoolYear = { $in: [schoolYear, '', null] };
+    if (semester) filter.semester = { $in: [semester, '', null] };
     const archivedSections = await Section.find(filter);
     res.json(archivedSections);
   } catch (error) {
@@ -63,7 +95,13 @@ export const archiveSection = async (req, res) => {
     await section.save();
 
     const scheduleUpdate = await Schedule.updateMany(
-      { course: section.course, year: section.year, section: section.name },
+      {
+        course: section.course,
+        year: section.year,
+        section: section.name,
+        ...(section.schoolYear ? { schoolYear: section.schoolYear } : {}),
+        ...(section.semester ? { semester: section.semester } : {}),
+      },
       { archived: true }
     );
 
@@ -86,7 +124,13 @@ export const restoreSection = async (req, res) => {
     await section.save();
 
     const scheduleUpdate = await Schedule.updateMany(
-      { course: section.course, year: section.year, section: section.name },
+      {
+        course: section.course,
+        year: section.year,
+        section: section.name,
+        ...(section.schoolYear ? { schoolYear: section.schoolYear } : {}),
+        ...(section.semester ? { semester: section.semester } : {}),
+      },
       { archived: false }
     );
 
@@ -110,7 +154,9 @@ export const permanentDeleteSection = async (req, res) => {
     const deleteSchedulesResult = await Schedule.deleteMany({
       section: section.name,
       course: section.course,
-      year: section.year
+      year: section.year,
+      ...(section.schoolYear ? { schoolYear: section.schoolYear } : {}),
+      ...(section.semester ? { semester: section.semester } : {}),
     });
     await Section.findByIdAndDelete(sectionId);
     res.json({

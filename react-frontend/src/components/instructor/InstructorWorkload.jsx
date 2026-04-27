@@ -44,8 +44,17 @@ const InstructorWorkload = () => {
 
   const { weeklySummary, dailyBreakdown } = workloadData;
 
+  // Decode HTML entities in day labels
+  const decodeDay = (dayStr) => {
+    let decoded = dayStr || '';
+    for (let i = 0; i < 5; i++) {
+      decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+    }
+    return decoded;
+  };
+
   const barChartData = {
-    labels: dailyBreakdown.map((day) => day.day),
+    labels: dailyBreakdown.map((day) => decodeDay(day.day)),
     datasets: [
       {
         label: 'Hours per Day',

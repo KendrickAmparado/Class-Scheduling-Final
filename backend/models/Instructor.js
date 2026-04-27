@@ -17,6 +17,8 @@ const instructorSchema = new mongoose.Schema({
   password: { type: String },
   contact: { type: String },
   department: { type: String },
+  schoolYear: { type: String, default: '' },
+  semester: { type: String, default: '' },
   image: { type: String, default: '' },
   status: { 
     type: String, 

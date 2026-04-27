@@ -119,8 +119,17 @@ const InstructorWorkloadView = () => {
 
   const { weeklySummary, dailyBreakdown } = workloadData;
 
+  // Decode HTML entities in day labels
+  const decodeDay = (dayStr) => {
+    let decoded = dayStr || '';
+    for (let i = 0; i < 5; i++) {
+      decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+    }
+    return decoded;
+  };
+
   const barChartData = {
-    labels: dailyBreakdown.map((day) => day.day),
+    labels: dailyBreakdown.map((day) => decodeDay(day.day)),
     datasets: [
       {
         label: 'Hours per Day',
@@ -454,13 +463,13 @@ const InstructorWorkloadView = () => {
                     </thead>
                     <tbody>
                       {workloadData.dailyBreakdown.map((d, i) => (
-                        <tr key={d.day} style={{ 
+                        <tr key={d.day} style={{
                           background: i % 2 === 0 ? '#f8fafc' : '#fff',
                           transition: 'background 0.2s ease'
                         }}
                         onMouseEnter={e => e.currentTarget.style.background = '#eff6ff'}
                         onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? '#f8fafc' : '#fff'}>
-                          <td style={{ padding: '12px 14px', fontWeight: 600, color: '#1e293b' }}>{d.day}</td>
+                          <td style={{ padding: '12px 14px', fontWeight: 600, color: '#1e293b' }}>{decodeDay(d.day)}</td>
                           <td style={{ padding: '12px 14px', color: '#64748b' }}>{d.classes}</td>
                           <td style={{ padding: '12px 14px', color: '#64748b' }}>{d.hours} hrs</td>
                         </tr>

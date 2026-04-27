@@ -2,8 +2,14 @@
   "compilerOptions": {
     "skipLibCheck": true,
     "noEmit": true,
-    "ignoreDeprecations": "6.0"
+    "allowJs": true,
+    "checkJs": false,
+    "jsx": "react-jsx"
   },
+  "include": [
+    "react-frontend/src/**/*",
+    "backend/**/*.js"
+  ],
   "exclude": [
     "node_modules",
     "dist",

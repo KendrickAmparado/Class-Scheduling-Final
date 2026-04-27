@@ -116,10 +116,12 @@ function broadcastNotification(req, instructorEmail, notification) {
  */
 router.get('/', async (req, res) => {
   try {
-    const { course, year, section, day, room, instructor, subject, showArchived } = req.query;
+    const { course, year, section, day, room, instructor, subject, schoolYear, semester, showArchived } = req.query;
     const query = {};
     if (course) query.course = course;
     if (year) query.year = year;
+    if (schoolYear) query.schoolYear = schoolYear;
+    if (semester) query.semester = semester;
     if (section) query.section = section;
     if (day) query.day = { $regex: new RegExp(day, 'i') };
     if (room) query.room = room;
@@ -130,7 +132,7 @@ router.get('/', async (req, res) => {
       query.archived = false;
     }
 
-    const schedules = await Schedule.find(query).select('course year section subject instructor day time room archived createdAt updatedAt _id __v').sort({ course: 1, year: 1, section: 1, day: 1, time: 1 }).lean();
+    const schedules = await Schedule.find(query).select('course year schoolYear semester section sectionCode subject instructor day time room archived createdAt updatedAt _id __v').sort({ course: 1, year: 1, section: 1, day: 1, time: 1 }).lean();
     // Return legacy array shape for frontend convenience
     return res.json(schedules || []);
   } catch (error) {
@@ -145,7 +147,7 @@ router.get('/', async (req, res) => {
  */
 router.post("/create-mvcc", async (req, res) => {
   try {
-    const { course, year, section, subject, instructor, instructorEmail, day, time, room } = req.body;
+    const { course, year, schoolYear, semester, section, sectionCode, subject, instructor, instructorEmail, day, time, room } = req.body;
     
     logger.info('Creating schedule', { course, year, section, instructor, room, userId: req.userId });
     
@@ -167,18 +169,6 @@ router.post("/create-mvcc", async (req, res) => {
       return notFoundResponse(res, `Room ${room}`);
     }
 
-    // Validate section exists and not archived
-    const sectionDoc = await Section.findOne({
-      course,
-      year,
-      name: section,
-      archived: false
-    });
-    if (!sectionDoc) {
-      logger.warn(`Section not found or archived: ${section} in ${course} ${year}`);
-      return notFoundResponse(res, `Section ${section}`);
-    }
-
     // Detect conflicts (room and instructor double-booking)
     await detectScheduleConflict(room, day, time, null, Schedule);
     
@@ -198,7 +188,10 @@ router.post("/create-mvcc", async (req, res) => {
     const newSchedule = new Schedule({
       course,
       year,
+      schoolYear: schoolYear || '',
+      semester: semester || '',
       section,
+      sectionCode: sectionCode || '',
       subject,
       instructor,
       instructorEmail: instructorEmail?.toLowerCase(),
@@ -279,7 +272,7 @@ router.post("/create-mvcc", async (req, res) => {
 router.put("/:id/update-mvcc", async (req, res) => {
   try {
     const { id } = req.params;
-    const { version, course, year, section, subject, instructor, instructorEmail, day, time, room } = req.body;
+    const { version, course, year, section, sectionCode, subject, instructor, instructorEmail, day, time, room } = req.body;
 
     // Version parameter is required for optimistic locking
     if (version === undefined) {
@@ -311,6 +304,9 @@ router.put("/:id/update-mvcc", async (req, res) => {
 
       // Update with version control
       const updateData = { course, year, section, subject, instructor, instructorEmail: instructorEmail?.toLowerCase(), day, time, room };
+      if (sectionCode !== undefined) {
+        updateData.sectionCode = sectionCode;
+      }
       const updated = await updateWithVersionControl(Schedule, id, version, updateData);
       
       return updated;
@@ -563,7 +559,7 @@ router.get('/instructor/:email', async (req, res) => {
     const email = emailParam.toString().toLowerCase();
 
     const query = { instructorEmail: { $regex: new RegExp(`^${email}$`, 'i') }, archived: false };
-    const schedules = await Schedule.find(query).select('course year section subject instructor instructorEmail day time room archived createdAt updatedAt _id __v').lean();
+    const schedules = await Schedule.find(query).select('course year schoolYear semester section sectionCode subject instructor instructorEmail day time room archived createdAt updatedAt _id __v').lean();
     console.log(`🔎 Found ${Array.isArray(schedules) ? schedules.length : 0} schedules for email=${email}`);
 
     return res.json(Array.isArray(schedules) ? schedules : []);
@@ -583,7 +579,7 @@ router.get('/instructor/by-name/:name', async (req, res) => {
 
     // Match instructor field (full name) case-insensitively
     const query = { instructor: { $regex: new RegExp(`^${name}$`, 'i') }, archived: false };
-    const schedules = await Schedule.find(query).select('course year section subject instructor instructorEmail day time room archived createdAt updatedAt _id __v').lean();
+    const schedules = await Schedule.find(query).select('course year schoolYear semester section sectionCode subject instructor instructorEmail day time room archived createdAt updatedAt _id __v').lean();
     console.log(`🔎 Found ${Array.isArray(schedules) ? schedules.length : 0} schedules for name="${name}"`);
 
     return res.json(Array.isArray(schedules) ? schedules : []);
@@ -596,7 +592,7 @@ router.get('/instructor/by-name/:name', async (req, res) => {
 // POST /create (legacy)
 router.post('/create', async (req, res) => {
   try {
-    const { course, year, section, subject, instructor, instructorEmail, day, time, room } = req.body;
+    const { course, year, schoolYear, semester, section, sectionCode, subject, instructor, instructorEmail, day, time, room } = req.body;
     if (!course || !year || !section || !subject || !instructor || !day || !time || !room) {
       return res.status(400).json({ success: false, message: 'All fields are required', code: 'VALIDATION_ERROR' });
     }
@@ -605,14 +601,24 @@ router.post('/create', async (req, res) => {
     const roomDoc = await Room.findOne({ room, archived: false });
     if (!roomDoc) return res.status(404).json({ success: false, message: `Room ${room} not found or archived`, code: 'ROOM_NOT_FOUND' });
 
-    const sectionDoc = await Section.findOne({ course, year, name: section, archived: false });
-    if (!sectionDoc) return res.status(404).json({ success: false, message: `Section ${section} not found or archived`, code: 'SECTION_NOT_FOUND' });
-
     await detectScheduleConflict(room, day, time, null, Schedule);
     const instructorConflict = await Schedule.findOne({ instructor, day, time, archived: false });
     if (instructorConflict) return res.status(409).json({ success: false, message: `Instructor ${instructor} already has a schedule at ${day} ${time}`, code: 'INSTRUCTOR_CONFLICT' });
 
-    const newSchedule = new Schedule({ course, year, section, subject, instructor, instructorEmail: instructorEmail?.toLowerCase(), day, time, room });
+    const newSchedule = new Schedule({
+      course,
+      year,
+      schoolYear: schoolYear || '',
+      semester: semester || '',
+      section,
+      sectionCode: sectionCode || '',
+      subject,
+      instructor,
+      instructorEmail: instructorEmail?.toLowerCase(),
+      day,
+      time,
+      room,
+    });
     await newSchedule.save();
 
     // Google Calendar sync (best-effort)
@@ -701,14 +707,29 @@ router.put('/:id', async (req, res) => {
     const { version } = req.body;
 
     if (version !== undefined) {
-      const { course, year, section, subject, instructor, instructorEmail, day, time, room } = req.body;
+      const { course, year, schoolYear, semester, section, sectionCode, subject, instructor, instructorEmail, day, time, room } = req.body;
       const transaction = new MVCCTransaction(req.userId || 'system', 'schedule_update');
 
       const updatedSchedule = await withRetry(async () => {
         await detectScheduleConflict(room, day, time, id, Schedule);
         const instructorConflict = await Schedule.findOne({ instructor, day, time, _id: { $ne: id }, archived: false });
         if (instructorConflict) throw new Error(`Instructor ${instructor} already has a schedule at ${day} ${time}`);
-        const updateData = { course, year, section, subject, instructor, instructorEmail: instructorEmail?.toLowerCase(), day, time, room };
+        const updateData = {
+          course,
+          year,
+          schoolYear: schoolYear || '',
+          semester: semester || '',
+          section,
+          subject,
+          instructor,
+          instructorEmail: instructorEmail?.toLowerCase(),
+          day,
+          time,
+          room,
+        };
+        if (sectionCode !== undefined) {
+          updateData.sectionCode = sectionCode;
+        }
         const updated = await updateWithVersionControl(Schedule, id, version, updateData);
         return updated;
       }, 3, 100);
@@ -790,7 +811,7 @@ router.put('/:id', async (req, res) => {
     const schedule = await Schedule.findById(id);
     if (!schedule) return res.status(404).json({ success: false, message: 'Schedule not found' });
 
-    const fields = ['course','year','section','subject','instructor','instructorEmail','day','time','room'];
+    const fields = ['course','year','schoolYear','semester','section','subject','instructor','instructorEmail','day','time','room'];
     fields.forEach(f => { if (req.body[f] !== undefined) schedule[f] = req.body[f]; });
     await schedule.save();
 
@@ -861,7 +882,7 @@ router.put('/:id', async (req, res) => {
 // GET available time slots for scheduling (compatibility)
 router.get('/availability', async (req, res) => {
   try {
-    const { day, course, year, section, instructor, room } = req.query;
+    const { day, course, year, schoolYear, semester, section, instructor, room } = req.query;
     if (!day) {
       return res.status(400).json({ success: false, message: 'Day parameter is required.' });
     }
@@ -879,6 +900,9 @@ router.get('/availability', async (req, res) => {
 
     const relevantSchedules = daySchedules.filter((sched) => {
       if (!scheduleCoversDay(sched.day, day)) return false;
+      if (schoolYear && normalize(sched.schoolYear) !== normalize(schoolYear)) return false;
+      if (semester && normalize(sched.semester) !== normalize(semester)) return false;
+
       const matchesSection =
         hasSectionFilter &&
         normalize(sched.course) === normalize(course) &&
@@ -928,7 +952,7 @@ router.get('/availability', async (req, res) => {
     res.json({
       success: true,
       day,
-      filters: { course, year, section, instructor, room },
+      filters: { course, year, schoolYear, semester, section, instructor, room },
       availability: availability.map((slot) => ({
         start: minutesToTimeString(slot.start),
         end: minutesToTimeString(slot.end),
@@ -949,8 +973,12 @@ router.get('/availability', async (req, res) => {
 router.get('/archived', async (req, res) => {
   try {
     logger.info('Fetching archived schedules');
-    const archived = await Schedule.find({ archived: true })
-      .select('course year section subject instructor day time room archived createdAt updatedAt _id')
+    const { schoolYear, semester } = req.query;
+    const query = { archived: true };
+    if (schoolYear) query.schoolYear = schoolYear;
+    if (semester) query.semester = semester;
+    const archived = await Schedule.find(query)
+      .select('course year schoolYear semester section sectionCode subject instructor day time room archived createdAt updatedAt _id')
       .sort({ createdAt: -1 })
       .lean();
     

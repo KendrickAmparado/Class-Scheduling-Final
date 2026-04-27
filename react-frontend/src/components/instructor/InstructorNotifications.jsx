@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext, useCallback } from 'react';
 import InstructorSidebar from '../common/InstructorSidebar.jsx';
 import InstructorHeader from '../common/InstructorHeader.jsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBell, faCheckCircle, faCheckDouble, faClock } from '@fortawesome/free-solid-svg-icons';
+import { faBell, faCheckCircle, faCheckDouble, faClock, faBellSlash } from '@fortawesome/free-solid-svg-icons';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import { useToast } from '../common/ToastProvider.jsx';
 import { io } from 'socket.io-client';
@@ -42,7 +42,7 @@ const InstructorNotifications = () => {
         return;
       }
 
-      const url = `${apiBase}/api/instructor/notifications?page=${page}&limit=20`;
+      const url = `${apiBase}/api/instructor/notifications?page=${page}&limit=1`;
       console.log('Fetching notifications from:', url);
       
       const res = await fetch(url, {
@@ -249,39 +249,96 @@ const InstructorNotifications = () => {
       <InstructorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <InstructorHeader onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <div className="dashboard-content" style={{ marginTop: '140px', background: '#fafafa' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '800', color: '#1f2937' }}>
-            Notifications
-          </h2>
-          <p style={{ margin: '0 0 16px 0', color: '#6b7280', fontSize: '14px', fontWeight: '500' }}>
-            {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}` : 'All caught up!'}
-          </p>
-          {unreadCount > 0 && (
-            <div style={{ marginBottom: '16px' }}>
-              <button
-                onClick={markAllAsRead}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '12px 20px',
-                  background: '#0f2c63',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '10px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  fontSize: '14px',
-                  transition: 'transform 0.2s ease'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                onMouseOut={(e) => e.currentTarget.style.transform = ''}
-              >
-                <FontAwesomeIcon icon={faCheckDouble} />
-                Mark All as Read
-              </button>
+        <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+          {/* Notifications Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '20px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <div style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '14px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)',
+                position: 'relative'
+              }}>
+                <FontAwesomeIcon icon={faBell} style={{ fontSize: '32px', color: '#ffffff' }} />
+                {unreadCount > 0 && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '-6px',
+                    right: '-6px',
+                    background: '#ef4444',
+                    color: '#ffffff',
+                    borderRadius: '50%',
+                    width: '24px',
+                    height: '24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.4)',
+                    border: '2px solid #0D1A63'
+                  }}>
+                    {unreadCount}
+                  </div>
+                )}
+              </div>
+              <div>
+                <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                  Notifications
+                </h2>
+                <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                  {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}` : 'All caught up!'}
+                </p>
+              </div>
             </div>
+          {unreadCount > 0 && (
+            <button
+              onClick={markAllAsRead}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 20px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                color: 'white',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                borderRadius: '10px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                fontSize: '14px',
+                transition: 'all 0.2s ease',
+                backdropFilter: 'blur(10px)'
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.25)';
+                e.currentTarget.style.transform = 'translateY(-2px)';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)';
+                e.currentTarget.style.transform = '';
+              }}
+            >
+              <FontAwesomeIcon icon={faCheckDouble} />
+              Mark All as Read
+            </button>
           )}
+          </div>
 
           {/* Filters */}
           <div style={{
@@ -444,61 +501,6 @@ const InstructorNotifications = () => {
                     </div>
                   ))}
                 </div>
-
-                {/* Pagination */}
-                {pagination.totalPages > 1 && (
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '10px',
-                    marginTop: '30px',
-                    paddingTop: '20px',
-                    borderTop: '2px solid #e5e7eb'
-                  }}>
-                    <button
-                      onClick={() => fetchNotifications(pagination.page - 1)}
-                      disabled={!pagination.hasPrev}
-                      style={{
-                        padding: '10px 20px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        background: pagination.hasPrev 
-                          ? '#0f2c63'
-                          : '#e5e7eb',
-                        color: pagination.hasPrev ? 'white' : '#9ca3af',
-                        fontWeight: '600',
-                        cursor: pagination.hasPrev ? 'pointer' : 'not-allowed',
-                        fontSize: '14px'
-                      }}
-                    >
-                      Previous
-                    </button>
-                    
-                    <span style={{ color: '#64748b', fontSize: '14px', fontWeight: '600' }}>
-                      Page {pagination.page} of {pagination.totalPages}
-                    </span>
-                    
-                    <button
-                      onClick={() => fetchNotifications(pagination.page + 1)}
-                      disabled={!pagination.hasNext}
-                      style={{
-                        padding: '10px 20px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        background: pagination.hasNext 
-                          ? '#0f2c63'
-                          : '#e5e7eb',
-                        color: pagination.hasNext ? 'white' : '#9ca3af',
-                        fontWeight: '600',
-                        cursor: pagination.hasNext ? 'pointer' : 'not-allowed',
-                        fontSize: '14px'
-                      }}
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
               </>
             )}
           </div>

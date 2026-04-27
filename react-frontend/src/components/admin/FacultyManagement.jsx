@@ -8,6 +8,10 @@ import {
   faUserPlus,
   faCopy,
   faChalkboardTeacher,
+  faDownload,
+  faSave,
+  faUsers,
+  faFileAlt,
 } from "@fortawesome/free-solid-svg-icons";
 import TableSortHeader from '../common/TableSortHeader.jsx';
 import { io } from "socket.io-client";
@@ -16,6 +20,9 @@ import ConfirmationDialog from "../common/ConfirmationDialog.jsx";
 import { SkeletonTable } from "../common/SkeletonLoader.jsx";
 import EmptyState from "../common/EmptyState.jsx";
 import apiClient from '../../services/apiClient.js';
+import { scheduleTimeSlots, allTimeSlots } from "../../data/scheduleTimeSlots.js";
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 const InstructorWorkload = React.lazy(() => import('./InstructorWorkload.jsx'));
 
   const socket = io(process.env.REACT_APP_API_BASE || "http://localhost:5000", {
@@ -98,7 +105,11 @@ const FacultyManagement = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [semesterFilter, setSemesterFilter] = useState('all');
+  const [schoolYearFilter, setSchoolYearFilter] = useState('all');
   const [sortConfig, setSortConfig] = useState({ key: 'instructorId', direction: 'asc' });
+  const [downloadingSchedule, setDownloadingSchedule] = useState({});
+  const [schedulePreview, setSchedulePreview] = useState({ show: false, url: '', fileName: '', instructorName: '' });
   const [confirmDialog, setConfirmDialog] = useState({
     show: false,
     title: "",
@@ -129,6 +140,20 @@ const FacultyManagement = () => {
     password: "",
   });
   const [completeRegLoading, setCompleteRegLoading] = useState(false);
+
+  // Edit Instructor states
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editInstructorData, setEditInstructorData] = useState({
+    _id: "",
+    firstname: "",
+    lastname: "",
+    email: "",
+    contact: "",
+    department: "",
+    schoolYear: "",
+    semester: "",
+  });
+  const [editLoading, setEditLoading] = useState(false);
 
   // Fetch instructors function
   const fetchInstructors = useCallback(async () => {
@@ -237,6 +262,14 @@ const FacultyManagement = () => {
     filteredInstructors = filteredInstructors.filter(inst => inst.department === departmentFilter);
   }
 
+  if (semesterFilter !== 'all') {
+    filteredInstructors = filteredInstructors.filter(inst => (inst.semester || '') === semesterFilter);
+  }
+
+  if (schoolYearFilter !== 'all') {
+    filteredInstructors = filteredInstructors.filter(inst => (inst.schoolYear || '') === schoolYearFilter);
+  }
+
   // Sort instructors
   filteredInstructors = [...filteredInstructors].sort((a, b) => {
     let aValue = a[sortConfig.key];
@@ -283,6 +316,261 @@ const FacultyManagement = () => {
     gap: "6px"
   });
 
+  // Download Academic Teaching Load PDF for instructor
+  const handleDownloadTeachingLoad = async (inst) => {
+    const email = (inst.email || '').trim();
+    if (!email) {
+      showToast('Instructor email is missing.', 'error');
+      return;
+    }
+
+    setDownloadingSchedule((prev) => ({ ...prev, [inst._id]: true }));
+    try {
+      const response = await apiClient.get(`/api/schedule/instructor/${encodeURIComponent(email)}`);
+      const schedules = Array.isArray(response.data) ? response.data : [];
+
+      if (schedules.length === 0) {
+        showToast('No schedules found for this instructor.', 'info');
+        return;
+      }
+
+      // Generate Academic Teaching Load PDF
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 15;
+      const contentWidth = pageWidth - (margin * 2);
+
+      const drawCell = (x, y, width, height) => {
+        doc.rect(x, y, width, height);
+      };
+
+      let currentY = 20;
+
+      // Title: ACADEMIC TEACHING LOAD
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(16);
+      doc.text('ACADEMIC TEACHING LOAD', pageWidth / 2, currentY, { align: 'center' });
+      currentY += 15;
+
+      // Meta Info Table
+      const metaColWidths = [35, contentWidth * 0.45, 35, contentWidth * 0.35];
+      const metaRowHeight = 8;
+
+      // Row 1: College | Department
+      let x = margin;
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(10);
+      drawCell(x, currentY, metaColWidths[0], metaRowHeight);
+      doc.text('College', x + 2, currentY + 5);
+      x += metaColWidths[0];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[1], metaRowHeight);
+      doc.text('College of Technologies', x + 2, currentY + 5);
+      x += metaColWidths[1];
+
+      doc.setFont(undefined, 'bold');
+      drawCell(x, currentY, metaColWidths[2], metaRowHeight);
+      doc.text('Department', x + 2, currentY + 5);
+      x += metaColWidths[2];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[3], metaRowHeight);
+      doc.text(inst.department || 'Information Technology', x + 2, currentY + 5);
+
+      currentY += metaRowHeight;
+
+      // Row 2: Semester | School Year
+      x = margin;
+      doc.setFont(undefined, 'bold');
+      drawCell(x, currentY, metaColWidths[0], metaRowHeight);
+      doc.text('Semester', x + 2, currentY + 5);
+      x += metaColWidths[0];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[1], metaRowHeight);
+      doc.text(inst.semester || '1st Semester', x + 2, currentY + 5);
+      x += metaColWidths[1];
+
+      doc.setFont(undefined, 'bold');
+      drawCell(x, currentY, metaColWidths[2], metaRowHeight);
+      doc.text('School Year', x + 2, currentY + 5);
+      x += metaColWidths[2];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[3], metaRowHeight);
+      doc.text(inst.schoolYear || '2024-2025', x + 2, currentY + 5);
+
+      currentY += metaRowHeight;
+
+      // Row 3: Name of Faculty
+      x = margin;
+      drawCell(x, currentY, metaColWidths[0], metaRowHeight);
+      doc.setFont(undefined, 'bold');
+      doc.text('Name of Faculty', x + 2, currentY + 5);
+      x += metaColWidths[0];
+
+      doc.setFont(undefined, 'normal');
+      drawCell(x, currentY, metaColWidths[1] + metaColWidths[2] + metaColWidths[3], metaRowHeight);
+      const facultyName = `${inst.firstname || ''} ${inst.lastname || ''}`.toUpperCase();
+      doc.text(facultyName || 'FACULTY NAME', x + 2, currentY + 5);
+
+      currentY += metaRowHeight + 10;
+
+      // Message
+      doc.setFont(undefined, 'italic');
+      doc.setFontSize(10);
+      doc.text('Please be informed of your academic teaching load this semester.', margin, currentY);
+      currentY += 10;
+
+      // Schedule Table
+      const colWidths = [25, 35, contentWidth - 25 - 35 - 20 - 25, 20, 25];
+      const headers = ['DAY', 'TIME', 'COURSE CODE & DESCRIPTIVE TITLE', 'UNITS', 'ROOM'];
+
+      // Helper to decode HTML entities in day field
+      const decodeDay = (day) => {
+        if (!day) return '';
+        let decoded = day;
+        // Decode multiple times to handle nested encoding
+        for (let i = 0; i < 5; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        return decoded;
+      };
+
+      const getScheduleUnits = (schedule) => {
+        const rawUnits = schedule?.units ?? schedule?.creditUnits;
+        const parsedUnits = Number(rawUnits);
+        if (Number.isFinite(parsedUnits) && parsedUnits > 0) return parsedUnits;
+        return 5;
+      };
+
+      const formatUnits = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, ''));
+
+      // Prepare table data - display all time slots from configuration
+      const tableBody = [];
+
+      // Map to group schedules by day and time
+      const schedulesByDayTime = {};
+      schedules.forEach((schedule) => {
+        const dayKey = decodeDay(schedule.day).toLowerCase();
+        const timeKey = schedule.timeDisplay || schedule.time || '';
+        const key = `${dayKey}|${timeKey}`;
+        schedulesByDayTime[key] = schedule;
+        // Also try the time with "start - end" format in case schedule.time is just start time
+        if (timeKey && !timeKey.includes('-')) {
+          const slot = allTimeSlots.find(s => s.start === timeKey || s.start.replace(' ', '') === timeKey.replace(' ', ''));
+          if (slot) {
+            const formattedTime = `${slot.start} - ${slot.end}`;
+            const key2 = `${dayKey}|${formattedTime}`;
+            schedulesByDayTime[key2] = schedule;
+          }
+        }
+      });
+
+      // Get the day configurations in order
+      const dayConfigs = [
+        { key: 'monday/thursday', label: 'Mon/Thurs' },
+        { key: 'wednesday', label: 'Wed' },
+        { key: 'tuesday/friday', label: 'Tue/Fri' }
+      ];
+
+      // Build rows for all time slots for each day
+      dayConfigs.forEach((dayConfig) => {
+        const timeSlots = scheduleTimeSlots[dayConfig.key] || [];
+        timeSlots.forEach((slot, index) => {
+          const timeDisplay = `${slot.start} - ${slot.end}`;
+          const dayLabel = index === 0 ? dayConfig.label : ''; // Only show day on first time slot
+          
+          // Check if there's a schedule for this day/time combination
+          const key = `${dayConfig.key}|${timeDisplay}`;
+          const schedule = schedulesByDayTime[key];
+
+          if (schedule) {
+            const units = getScheduleUnits(schedule);
+            const courseSection = `${schedule.subject || ''}${schedule.subject && (schedule.course || schedule.year || schedule.section) ? ' (' : ''}${schedule.course?.toUpperCase() || ''}${schedule.course && schedule.year ? ' ' : ''}${schedule.year || ''}${schedule.section ? schedule.section : ''}${schedule.subject && (schedule.course || schedule.year || schedule.section) ? ')' : ''}`;
+            tableBody.push([
+              dayLabel,
+              timeDisplay,
+              courseSection,
+              formatUnits(units),
+              schedule.room || ''
+            ]);
+          } else {
+            // Empty row for unscheduled time slot
+            tableBody.push([dayLabel, timeDisplay, '', '', '']);
+          }
+        });
+      });
+
+      // Generate table
+      doc.autoTable({
+        startY: currentY,
+        head: [headers],
+        body: tableBody,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          fontStyle: 'bold',
+          fontSize: 10,
+          halign: 'center',
+          valign: 'middle',
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5
+        },
+        bodyStyles: {
+          textColor: [0, 0, 0],
+          fontSize: 9,
+          halign: 'left',
+          valign: 'middle',
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5
+        },
+        columnStyles: {
+          0: { cellWidth: colWidths[0], halign: 'center' },
+          1: { cellWidth: colWidths[1], halign: 'center' },
+          2: { cellWidth: colWidths[2] },
+          3: { cellWidth: colWidths[3], halign: 'center' },
+          4: { cellWidth: colWidths[4], halign: 'center' }
+        },
+        margin: { left: margin, right: margin },
+        styles: {
+          cellPadding: { top: 4, bottom: 4, left: 5, right: 5 },
+          lineColor: [0, 0, 0],
+          lineWidth: 0.5
+        }
+      });
+
+      // Preview
+      const fullName = `${inst.firstname || ''} ${inst.lastname || ''}`.trim();
+      const fileName = `academic-teaching-load-${(fullName || 'instructor').replace(/\s+/g, '-').toLowerCase()}.pdf`;
+      const pdfBlob = doc.output('blob');
+      const previewUrl = URL.createObjectURL(pdfBlob);
+
+      setSchedulePreview({
+        show: true,
+        url: previewUrl,
+        fileName: fileName,
+        instructorName: fullName,
+      });
+
+      showToast('Academic Teaching Load PDF generated.', 'success');
+    } catch (error) {
+      console.error('Error generating teaching load PDF:', error);
+      showToast('Failed to generate teaching load PDF.', 'error');
+    } finally {
+      setDownloadingSchedule((prev) => ({ ...prev, [inst._id]: false }));
+    }
+  };
+
+  const closeSchedulePreview = () => {
+    if (schedulePreview.url) {
+      URL.revokeObjectURL(schedulePreview.url);
+    }
+    setSchedulePreview({ show: false, url: '', fileName: '', instructorName: '' });
+  };
+
 
   const handleArchive = (id) =>
     showConfirm("Archive Instructor", "Are you sure you want to archive this instructor?", async () => {
@@ -311,6 +599,67 @@ const FacultyManagement = () => {
         showToast('Error restoring instructor.', 'error');
       }
     });
+
+  const handleDeletePermanently = (instructor) =>
+    showConfirm(
+      "Delete Permanently",
+      `Are you sure you want to permanently delete "${instructor.firstname} ${instructor.lastname}"? This action cannot be undone.`,
+      async () => {
+        try {
+          const res = await apiClient.delete(`/api/instructors/${instructor._id}/permanent`);
+          if (res.data.success) {
+            showToast('Instructor permanently deleted.', 'success');
+            fetchInstructors();
+          }
+        } catch (err) {
+          console.error('Error deleting instructor permanently', err);
+          showToast('Error deleting instructor permanently.', 'error');
+        }
+      },
+      true
+    );
+
+  const handleEditInstructor = (instructor) => {
+    setEditInstructorData({
+      _id: instructor._id,
+      firstname: instructor.firstname,
+      lastname: instructor.lastname,
+      email: instructor.email,
+      contact: instructor.contact,
+      department: instructor.department,
+      schoolYear: instructor.schoolYear || "",
+      semester: instructor.semester || "",
+    });
+    setShowEditModal(true);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    setEditLoading(true);
+    try {
+      const res = await apiClient.put(`/api/instructors/${editInstructorData._id}`, {
+        firstname: editInstructorData.firstname,
+        lastname: editInstructorData.lastname,
+        email: editInstructorData.email,
+        contact: editInstructorData.contact,
+        department: editInstructorData.department,
+        schoolYear: editInstructorData.schoolYear,
+        semester: editInstructorData.semester,
+      });
+      if (res.data.success) {
+        showToast('Instructor updated successfully!', 'success');
+        setShowEditModal(false);
+        fetchInstructors();
+      } else {
+        showToast(res.data.message || 'Failed to update instructor', 'error');
+      }
+    } catch (err) {
+      console.error('Error updating instructor:', err);
+      showToast(err.response?.data?.message || 'Error updating instructor', 'error');
+    } finally {
+      setEditLoading(false);
+    }
+  };
 
 
   const handleAddInstructor = (e) => {
@@ -408,19 +757,76 @@ const FacultyManagement = () => {
       <Sidebar />
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <Header title="Faculty Management" />
-        <div className="dashboard-content" style={{ marginTop: '140px', background: '#fafafa' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>Faculty Management</h2>
-          <p style={{ margin: '0 0 24px 0', color: '#6b7280', fontSize: '14px', fontWeight: '500' }}>Manage instructors and faculty members efficiently</p>
+        <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+          {/* Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faUsers} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Faculty Management
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Manage instructors and faculty members efficiently
+              </p>
+            </div>
+          </div>
           {/* Filters */}
           <div style={{
             background: '#ffffff',
-            padding: '16px 20px',
-            borderRadius: '12px',
+            borderRadius: '16px',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.05)',
-            marginBottom: '20px',
-            border: '1px solid rgba(15, 44, 99, 0.1)'
+            marginBottom: '24px',
+            border: '1px solid rgba(15, 44, 99, 0.08)',
+            overflow: 'hidden'
           }}>
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {/* Top accent bar */}
+            <div style={{
+              height: '4px',
+              background: 'linear-gradient(90deg, #0D1A63 0%, #3b82f6 50%, #0D1A63 100%)'
+            }} />
+            <div style={{ padding: '20px 24px' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                marginBottom: '16px'
+              }}>
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <FontAwesomeIcon icon={faUsers} style={{ fontSize: '16px', color: '#ffffff' }} />
+                </div>
+                <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b', letterSpacing: '0.3px' }}>
+                  Filter Faculty List
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
               <select
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
@@ -454,6 +860,41 @@ const FacultyManagement = () => {
                   <option key={dept} value={dept}>{dept}</option>
                 ))}
               </select>
+              <input
+                type="text"
+                value={schoolYearFilter === 'all' ? '' : (schoolYearFilter || '')}
+                onChange={(e) => setSchoolYearFilter(e.target.value || 'all')}
+                placeholder="School Year (e.g. 2025-2026)"
+                style={{
+                  padding: '10px 14px',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '10px',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  minWidth: '160px',
+                  background: '#fff',
+                  color: '#1e293b'
+                }}
+              />
+              <select
+                value={semesterFilter}
+                onChange={(e) => setSemesterFilter(e.target.value)}
+                style={{
+                  padding: '10px 14px',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '10px',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  minWidth: '160px',
+                  background: '#fff',
+                  color: '#1e293b'
+                }}
+              >
+                <option value="all">All Semesters</option>
+                <option value="1st Semester">1st Semester</option>
+                <option value="2nd Semester">2nd Semester</option>
+              </select>
+            </div>
             </div>
           </div>
 
@@ -575,7 +1016,7 @@ const FacultyManagement = () => {
               borderRadius: '12px',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
             }}>
-              <SkeletonTable rows={5} cols={7} />
+              <SkeletonTable rows={5} cols={9} />
             </div>
           ) : filteredInstructors.length === 0 ? (
             <EmptyState
@@ -597,9 +1038,10 @@ const FacultyManagement = () => {
               borderRadius: "16px", 
               boxShadow: "0 8px 32px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)",
               background: "#fff",
-              border: "1px solid rgba(15, 44, 99, 0.1)"
+              border: "1px solid rgba(15, 44, 99, 0.1)",
+              WebkitOverflowScrolling: 'touch'
             }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", background: "white", borderRadius: "16px", overflow: "hidden" }}>
+              <table style={{ width: "100%", minWidth: 1650, borderCollapse: "collapse", background: "white", borderRadius: "16px", overflow: "hidden" }}>
                 <thead style={{ 
                   background: "#0D1A63", 
                   color: "white",
@@ -615,7 +1057,11 @@ const FacultyManagement = () => {
                         fontSize: 13,
                         fontWeight: "700",
                         whiteSpace: "nowrap",
-                        background: sortConfig.key === 'instructorId' ? 'rgba(255, 255, 255, 0.1)' : 'transparent'
+                        background: sortConfig.key === 'instructorId' ? 'rgba(255, 255, 255, 0.1)' : '#0D1A63',
+                        position: 'sticky',
+                        left: 0,
+                        zIndex: 20,
+                        boxShadow: '2px 0 0 rgba(255,255,255,0.08), 8px 0 10px rgba(2, 6, 23, 0.12)'
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -688,10 +1134,16 @@ const FacultyManagement = () => {
                     >
                       Department
                     </TableSortHeader>
+                    <th style={{ padding: 12, textAlign: "left", fontSize: 13, fontWeight: "700", whiteSpace: "nowrap", minWidth: 150 }}>
+                      School Year
+                    </th>
+                    <th style={{ padding: 12, textAlign: "left", fontSize: 13, fontWeight: "700", whiteSpace: "nowrap", minWidth: 210 }}>
+                      Semester
+                    </th>
                     <th style={{ padding: 12, textAlign: "left", fontSize: 13, fontWeight: "700", whiteSpace: "nowrap" }}>
                       Status
                     </th>
-                    <th style={{ padding: 12, textAlign: "left", fontSize: 13, fontWeight: "700", whiteSpace: "nowrap" }}>
+                    <th style={{ padding: 12, textAlign: "left", fontSize: 13, fontWeight: "700", whiteSpace: "nowrap", minWidth: 360 }}>
                       Actions
                     </th>
                   </tr>
@@ -699,7 +1151,7 @@ const FacultyManagement = () => {
                 <tbody>
                   {filteredInstructors.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>
+                      <td colSpan={9} style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>
                         No instructors found in this category.
                       </td>
                     </tr>
@@ -725,7 +1177,17 @@ const FacultyManagement = () => {
                           e.currentTarget.style.boxShadow = "none";
                         }}
                       >
-                        <td style={{ padding: 12, fontSize: 13, fontWeight: "600", color: "#0D1A63" }}>
+                        <td style={{
+                          padding: 12,
+                          fontSize: 13,
+                          fontWeight: "600",
+                          color: "#0D1A63",
+                          position: 'sticky',
+                          left: 0,
+                          zIndex: 10,
+                          background: index % 2 === 0 ? 'white' : '#fafafa',
+                          boxShadow: '8px 0 10px rgba(2, 6, 23, 0.08)'
+                        }}>
                           {inst.instructorId && inst.instructorId.trim() !== "" ? (
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                               <span style={{
@@ -782,6 +1244,12 @@ const FacultyManagement = () => {
                         <td style={{ padding: 12, fontSize: 13 }}>{inst.email}</td>
                         <td style={{ padding: 12, fontSize: 13 }}>{inst.contact || <span style={{ color: "#9ca3af" }}>---</span>}</td>
                         <td style={{ padding: 12, fontSize: 13 }}>{inst.department || <span style={{ color: "#9ca3af" }}>---</span>}</td>
+                        <td style={{ padding: 12, fontSize: 13 }}>
+                          {inst.schoolYear || <span style={{ color: "#9ca3af" }}>---</span>}
+                        </td>
+                        <td style={{ padding: 12, fontSize: 13 }}>
+                          {inst.semester || <span style={{ color: "#9ca3af" }}>---</span>}
+                        </td>
                         <td style={{ padding: 12 }}>
                           <span
                             style={{
@@ -797,8 +1265,30 @@ const FacultyManagement = () => {
                             {inst.status}
                           </span>
                         </td>
-                        <td style={{ padding: 12 }}>
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <td style={{ padding: 12, minWidth: 360 }}>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "nowrap", whiteSpace: 'nowrap' }}>
+                            {inst.status !== "archived" && (
+                              <button
+                                onClick={() => handleEditInstructor(inst)}
+                                style={{
+                                  ...btnStyle("#2563eb"),
+                                  background: "#2563eb",
+                                  boxShadow: "0 2px 8px rgba(37, 99, 235, 0.2)"
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.transform = "scale(1.08)";
+                                  e.currentTarget.style.background = "#1d4ed8";
+                                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(37, 99, 235, 0.3)";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.transform = "scale(1)";
+                                  e.currentTarget.style.background = "#2563eb";
+                                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(37, 99, 235, 0.2)";
+                                }}
+                              >
+                                <FontAwesomeIcon icon={faSave} /> Edit
+                              </button>
+                            )}
                             {inst.status !== "archived" && (
                               <button
                                 onClick={() => handleArchive(inst._id)}
@@ -843,6 +1333,26 @@ const FacultyManagement = () => {
                                 >
                                   <FontAwesomeIcon icon={faUserPlus} /> Restore
                                 </button>
+                                <button
+                                  onClick={() => handleDeletePermanently(inst)}
+                                  style={{
+                                    ...btnStyle("#dc2626"),
+                                    background: "#7f1d1d",
+                                    boxShadow: "0 2px 8px rgba(127, 29, 29, 0.2)"
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.transform = "scale(1.08)";
+                                    e.currentTarget.style.background = "#450a0a";
+                                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(127, 29, 29, 0.3)";
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.transform = "scale(1)";
+                                    e.currentTarget.style.background = "#7f1d1d";
+                                    e.currentTarget.style.boxShadow = "0 2px 8px rgba(127, 29, 29, 0.2)";
+                                  }}
+                                >
+                                  <FontAwesomeIcon icon={faTrash} /> Delete Permanently
+                                </button>
                               </>
                             )}
                             {inst.status === "active" && (
@@ -868,6 +1378,20 @@ const FacultyManagement = () => {
                                 }}
                               >
                                 <FontAwesomeIcon icon={faChalkboardTeacher} /> View Workload
+                              </button>
+                            )}
+                            {inst.status === "active" && (
+                              <button
+                                onClick={() => handleDownloadTeachingLoad(inst)}
+                                disabled={!!downloadingSchedule[inst._id]}
+                                style={{
+                                  ...btnStyle("#16a34a"),
+                                  background: "#16a34a",
+                                  boxShadow: "0 2px 8px rgba(22, 163, 74, 0.2)",
+                                  opacity: downloadingSchedule[inst._id] ? 0.65 : 1,
+                                }}
+                              >
+                                <FontAwesomeIcon icon={faFileAlt} /> {downloadingSchedule[inst._id] ? 'Downloading...' : 'Teaching Load'}
                               </button>
                             )}
                           </div>
@@ -1118,6 +1642,161 @@ const FacultyManagement = () => {
         </form>
       </Modal>
 
+      {/* Edit Instructor Modal */}
+      <Modal
+        show={showEditModal}
+        onClose={() => !editLoading && setShowEditModal(false)}
+        title="Edit Instructor"
+        actions={
+          <>
+            <button 
+              onClick={() => setShowEditModal(false)} 
+              style={{
+                ...btnStyle("#6b7280"),
+                background: "#6b7280",
+                boxShadow: "0 4px 12px rgba(107, 114, 128, 0.2)"
+              }} 
+              disabled={editLoading}
+              onMouseEnter={(e) => {
+                if (!editLoading) {
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.background = "#4b5563";
+                  e.currentTarget.style.boxShadow = "0 6px 20px rgba(107, 114, 128, 0.3)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.background = "#6b7280";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(107, 114, 128, 0.2)";
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              form="editInstructorForm"
+              type="submit"
+              disabled={editLoading}
+              style={{ 
+                ...btnStyle("#10b981"), 
+                background: "#10b981",
+                boxShadow: "0 4px 12px rgba(16, 185, 129, 0.2)",
+                opacity: editLoading ? 0.7 : 1 
+              }}
+              onMouseEnter={(e) => {
+                if (!editLoading) {
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.background = "#059669";
+                  e.currentTarget.style.boxShadow = "0 6px 20px rgba(16, 185, 129, 0.3)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.background = "#10b981";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.2)";
+              }}
+            >
+              {editLoading ? "Updating..." : "Update Instructor"}
+            </button>
+          </>
+        }
+      >
+        <form id="editInstructorForm" onSubmit={handleSaveEdit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {['firstname', 'lastname', 'email', 'contact', 'department'].map((field) => (
+            <input
+              key={field}
+              type={field === 'email' ? 'email' : 'text'}
+              name={field}
+              placeholder={field.charAt(0).toUpperCase() + field.slice(1)}
+              value={editInstructorData[field]}
+              onChange={(e) => setEditInstructorData({ ...editInstructorData, [field]: e.target.value })}
+              required
+              disabled={editLoading}
+              style={{
+                width: "100%",
+                padding: "10px 14px",
+                border: "2px solid #e5e7eb",
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 500,
+                color: "#1f2937",
+                background: "#f9fafb",
+                transition: "all 0.2s ease",
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = "#0D1A63";
+                e.target.style.boxShadow = "0 0 0 3px rgba(13, 26, 99, 0.1)";
+                e.target.style.background = "#fff";
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = "#e5e7eb";
+                e.target.style.boxShadow = "0 1px 3px rgba(0, 0, 0, 0.05)";
+                e.target.style.background = "#f9fafb";
+              }}
+            />
+          ))}
+          <input
+            type="text"
+            name="schoolYear"
+            placeholder="School Year (e.g. 2025-2026)"
+            value={editInstructorData.schoolYear}
+            onChange={(e) => setEditInstructorData({ ...editInstructorData, schoolYear: e.target.value })}
+            disabled={editLoading}
+            style={{
+              width: "100%",
+              padding: "10px 14px",
+              border: "2px solid #e5e7eb",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 500,
+              color: "#1f2937",
+              background: "#f9fafb",
+              transition: "all 0.2s ease",
+            }}
+            onFocus={(e) => {
+              e.target.style.borderColor = "#0D1A63";
+              e.target.style.boxShadow = "0 0 0 3px rgba(13, 26, 99, 0.1)";
+              e.target.style.background = "#fff";
+            }}
+            onBlur={(e) => {
+              e.target.style.borderColor = "#e5e7eb";
+              e.target.style.boxShadow = "0 1px 3px rgba(0, 0, 0, 0.05)";
+              e.target.style.background = "#f9fafb";
+            }}
+          />
+          <select
+            name="semester"
+            value={editInstructorData.semester}
+            onChange={(e) => setEditInstructorData({ ...editInstructorData, semester: e.target.value })}
+            disabled={editLoading}
+            style={{
+              width: "100%",
+              padding: "10px 14px",
+              border: "2px solid #e5e7eb",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 500,
+              color: "#1f2937",
+              background: "#f9fafb",
+              transition: "all 0.2s ease",
+            }}
+            onFocus={(e) => {
+              e.target.style.borderColor = "#0D1A63";
+              e.target.style.boxShadow = "0 0 0 3px rgba(13, 26, 99, 0.1)";
+              e.target.style.background = "#fff";
+            }}
+            onBlur={(e) => {
+              e.target.style.borderColor = "#e5e7eb";
+              e.target.style.boxShadow = "0 1px 3px rgba(0, 0, 0, 0.05)";
+              e.target.style.background = "#f9fafb";
+            }}
+          >
+            <option value="">Select Semester</option>
+            <option value="1st Semester">1st Semester</option>
+            <option value="2nd Semester">2nd Semester</option>
+          </select>
+        </form>
+      </Modal>
+
       {/* Confirmation Dialog */}
       <ConfirmationDialog
         show={confirmDialog.show}
@@ -1169,6 +1848,52 @@ const FacultyManagement = () => {
             )}
           </div>
         )}
+      </Modal>
+
+      {/* Schedule Preview Modal */}
+      <Modal
+        show={schedulePreview.show}
+        onClose={closeSchedulePreview}
+        title="Schedule PDF Preview"
+        actions={
+          <>
+            <button
+              onClick={closeSchedulePreview}
+              style={{
+                ...btnStyle('#6b7280'),
+                background: '#6b7280',
+              }}
+            >
+              Cancel
+            </button>
+            <a
+              href={schedulePreview.url}
+              download={schedulePreview.fileName}
+              onClick={() => {
+                showToast('Schedule downloaded.', 'success');
+                setTimeout(() => closeSchedulePreview(), 200);
+              }}
+              style={{
+                ...btnStyle('#0e7490'),
+                background: '#0e7490',
+                textDecoration: 'none',
+              }}
+            >
+              <FontAwesomeIcon icon={faDownload} /> Download
+            </a>
+          </>
+        }
+      >
+        <div style={{ minWidth: '85vw', maxWidth: 1100 }}>
+          <div style={{ fontSize: 13, color: '#475569', marginBottom: 10 }}>
+            Preview for: <strong>{schedulePreview.instructorName || 'Instructor'}</strong>
+          </div>
+          <iframe
+            title="instructor-schedule-preview"
+            src={schedulePreview.url}
+            style={{ width: '100%', height: '70vh', border: '1px solid #cbd5e1', borderRadius: 10, background: '#fff' }}
+          />
+        </div>
       </Modal>
     </div>
   );

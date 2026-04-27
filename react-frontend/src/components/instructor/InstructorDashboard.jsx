@@ -1,7 +1,7 @@
 import InstructorSidebar from '../common/InstructorSidebar.jsx';
 import InstructorHeader from '../common/InstructorHeader.jsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUser, faCalendarAlt, faClock, faMapMarkerAlt, faFilter, faCalendarWeek, faExternalLinkAlt, faListCheck, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faUser, faCalendarAlt, faClock, faMapMarkerAlt, faFilter, faCalendarWeek, faExternalLinkAlt, faListCheck, faPlus, faTrash, faChalkboardTeacher } from '@fortawesome/free-solid-svg-icons';
 import '../../styles/InstructorDashboard.css';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import React, { useState, useEffect, useContext, useMemo } from 'react';
@@ -24,6 +24,11 @@ const InstructorDashboard = () => {
   const [allSchedules, setAllSchedules] = useState([]);
   const [calendarConfigured, setCalendarConfigured] = useState(false);
   const [weeklyWorkload, setWeeklyWorkload] = useState({ classes: 0, totalMinutes: 0, averageDailyMinutes: 0, daysWithClasses: 0 });
+  
+  // Filter states
+  const [selectedSchoolYear, setSelectedSchoolYear] = useState('');
+  const [selectedSemester, setSelectedSemester] = useState('');
+  const [schoolYearOptions, setSchoolYearOptions] = useState([]);
   
   // To-Do List State
   const [todos, setTodos] = useState([]);
@@ -64,13 +69,18 @@ const InstructorDashboard = () => {
     setTodos(todos.filter(todo => todo.id !== id));
   };
 
-  // Filter schedules based on selected day
-  const filteredSchedules = 'all' 
-    ? allSchedules 
-    : allSchedules.filter(schedule => {
-        const scheduleDays = schedule.day.toLowerCase();
-        return scheduleDays.includes('');
-      });
+  // Filter schedules based on selected day, school year, and semester
+  const filteredSchedules = allSchedules.filter(schedule => {
+    // Filter by school year
+    if (selectedSchoolYear && schedule.schoolYear !== selectedSchoolYear) {
+      return false;
+    }
+    // Filter by semester
+    if (selectedSemester && schedule.semester !== selectedSemester) {
+      return false;
+    }
+    return true;
+  });
 
   useEffect(() => {
     if (!userEmail) {
@@ -165,7 +175,14 @@ const InstructorDashboard = () => {
           }
         }
 
-        const keyOf = (s) => `${s._id || ''}|${s.day}|${s.time}|${s.subject}`;
+        const keyOf = (s) => {
+          // Decode HTML entities in day field for key generation
+          let decodedDay = s.day || '';
+          for (let i = 0; i < 5; i++) {
+            decodedDay = decodedDay.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+          }
+          return `${s._id || ''}|${decodedDay}|${s.time}|${s.subject}`;
+        };
         const map = new Map();
         [...emailSchedules, ...nameSchedules].forEach(s => {
           if (!s) return;
@@ -175,6 +192,21 @@ const InstructorDashboard = () => {
         const merged = Array.from(map.values());
         console.log('✅ Merged schedules count:', merged.length);
         setAllSchedules(merged);
+
+        // Extract unique school years and semesters
+        const uniqueSchoolYears = [...new Set(merged.map(s => s.schoolYear).filter(Boolean))];
+        const uniqueSemesters = [...new Set(merged.map(s => s.semester).filter(Boolean))];
+        console.log('📚 School years found:', uniqueSchoolYears);
+        console.log('📚 Semesters found:', uniqueSemesters);
+        setSchoolYearOptions(uniqueSchoolYears);
+        
+        // Set default to first available if not set
+        if (!selectedSchoolYear && uniqueSchoolYears.length > 0) {
+          setSelectedSchoolYear(uniqueSchoolYears[0]);
+        }
+        if (!selectedSemester && uniqueSemesters.length > 0) {
+          setSelectedSemester(uniqueSemesters[0]);
+        }
       } catch (error) {
         console.error('Error fetching schedules:', error);
         setAllSchedules([]);
@@ -182,7 +214,7 @@ const InstructorDashboard = () => {
     };
 
     fetchScheduleData();
-  }, [userEmail, instructorData.firstname, instructorData.lastname]); // ensure fallback by name has data
+  }, [userEmail, instructorData.firstname, instructorData.lastname, selectedSchoolYear, selectedSemester]); // ensure fallback by name has data
 
   // Parse time range like "8:00 AM - 10:00 AM" into minutes duration
   const parseDurationMinutes = (timeStr) => {
@@ -226,7 +258,12 @@ const InstructorDashboard = () => {
 
     allSchedules.forEach(s => {
       if (!s) return;
-      const day = (s.day || '').toString().toLowerCase().trim();
+      // Decode HTML entities in day field
+      let decodedDay = s.day || '';
+      for (let i = 0; i < 5; i++) {
+        decodedDay = decodedDay.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+      }
+      const day = decodedDay.toString().toLowerCase().trim();
       if (!day) return;
       const duration = parseDurationMinutes(s.time || '');
       classes += 1;
@@ -246,7 +283,12 @@ const InstructorDashboard = () => {
 
     allSchedules.forEach((schedule) => {
       if (!schedule?.day) return;
-      const normalizedDay = schedule.day.toLowerCase();
+      // Decode HTML entities in day field
+      let decodedDay = schedule.day;
+      for (let i = 0; i < 5; i++) {
+        decodedDay = decodedDay.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+      }
+      const normalizedDay = decodedDay.toLowerCase();
       const minutes = parseDurationMinutes(schedule.time);
       const current = summary.get(normalizedDay) || { classes: 0, minutes: 0 };
       summary.set(normalizedDay, {
@@ -513,16 +555,42 @@ const InstructorDashboard = () => {
       <InstructorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <InstructorHeader onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <div className="dashboard-content responsive-shell" style={{ marginTop: '140px', background: '#fafafa' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '800', color: '#1f2937' }}>
-            Welcome, {instructorData.firstname && instructorData.lastname 
-              ? `${instructorData.firstname} ${instructorData.lastname}`
-              : instructorData.firstname || instructorData.lastname || 'Instructor'}!
-          </h2>
-          <p style={{ margin: '0 0 24px 0', color: '#6b7280', fontSize: '14px', fontWeight: '500' }}>
-            Here's your dashboard overview and today's class schedule.
-            {instructorData.instructorId && ` ID-${instructorData.instructorId}`}
-          </p>
+        <div className="dashboard-content responsive-shell" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+          {/* Welcome Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faChalkboardTeacher} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Welcome, {instructorData.firstname && instructorData.lastname
+                  ? `${instructorData.firstname} ${instructorData.lastname}`
+                  : instructorData.firstname || instructorData.lastname || 'Instructor'}!
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Here's your dashboard overview and today's class schedule.
+                {instructorData.instructorId && <span style={{ color: 'rgba(255, 255, 255, 0.7)' }}> ID-{instructorData.instructorId}</span>}
+              </p>
+            </div>
+          </div>
           
           {/* Google Calendar Button */}
           {calendarConfigured && (
@@ -963,10 +1031,90 @@ const InstructorDashboard = () => {
 
             {/* Schedule Results */}
             <div style={{ marginBottom: '20px' }}>
+              {/* Filters */}
+              <div style={{
+                background: '#ffffff',
+                borderRadius: '16px',
+                padding: '20px',
+                marginBottom: '20px',
+                border: '2px solid #e5e7eb',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)'
+              }}>
+                <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: '200px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#374151', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      School Year
+                    </label>
+                    <select
+                      value={selectedSchoolYear}
+                      onChange={(e) => setSelectedSchoolYear(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '2px solid #e5e7eb',
+                        borderRadius: '10px',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        color: '#1e293b',
+                        background: '#f8fafc',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = '#cbd5e1';
+                        e.currentTarget.style.background = '#ffffff';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = '#e5e7eb';
+                        e.currentTarget.style.background = '#f8fafc';
+                      }}
+                    >
+                      <option value="">All School Years</option>
+                      {schoolYearOptions.map(year => (
+                        <option key={year} value={year}>{year}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ flex: 1, minWidth: '200px' }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#374151', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      Semester
+                    </label>
+                    <select
+                      value={selectedSemester}
+                      onChange={(e) => setSelectedSemester(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '2px solid #e5e7eb',
+                        borderRadius: '10px',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        color: '#1e293b',
+                        background: '#f8fafc',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = '#cbd5e1';
+                        e.currentTarget.style.background = '#ffffff';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = '#e5e7eb';
+                        e.currentTarget.style.background = '#f8fafc';
+                      }}
+                    >
+                      <option value="">All Semesters</option>
+                      <option value="1st Semester">1st Semester</option>
+                      <option value="2nd Semester">2nd Semester</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
                 <span style={{ color: '#64748b', fontSize: '14px', fontWeight: '500' }}>
                   {filteredSchedules.length > 0 
-                    ? `Showing ${filteredSchedules.length} ${filteredSchedules.length === 1 ? 'class' : 'classes'} for all days`
+                    ? `Showing ${filteredSchedules.length} ${filteredSchedules.length === 1 ? 'class' : 'classes'}`
                     : `No classes found in your schedule`
                   }
                 </span>
@@ -1086,7 +1234,7 @@ const InstructorDashboard = () => {
                         }}
                       >
                         <FontAwesomeIcon icon={faUser} style={{ marginRight: '8px' }} />
-                        Section
+                        Block Letter
                       </th>
                     </tr>
                   </thead>
@@ -1095,7 +1243,15 @@ const InstructorDashboard = () => {
                       .sort((a, b) => {
                         // Sort by day first, then by time
                         const dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-                        const dayComparison = dayOrder.indexOf(a.day.toLowerCase()) - dayOrder.indexOf(b.day.toLowerCase());
+                        // Decode HTML entities before sorting
+                        const decodeDay = (dayStr) => {
+                          let decoded = dayStr || '';
+                          for (let i = 0; i < 5; i++) {
+                            decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+                          }
+                          return decoded;
+                        };
+                        const dayComparison = dayOrder.indexOf(decodeDay(a.day).toLowerCase()) - dayOrder.indexOf(decodeDay(b.day).toLowerCase());
                         if (dayComparison !== 0) return dayComparison;
                         
                         // Then sort by time
@@ -1130,30 +1286,38 @@ const InstructorDashboard = () => {
                               padding: '18px 16px',
                               color: '#1e293b',
                               fontWeight: '600',
-                              fontSize: '14px',
+                              fontSize: '14px'
                             }}
                           >
                             <span
                               style={{
-                                background: '#0f2c63',
-                                color: 'white',
-                                padding: '4px 10px',
-                                borderRadius: '12px',
+                                background: '#eff6ff',
+                                color: '#2563eb',
+                                padding: '6px 12px',
+                                borderRadius: '8px',
                                 fontSize: '12px',
                                 fontWeight: '600',
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.3px'
                               }}
                             >
-                              {schedule.day}
+                              {(() => {
+                                // Decode HTML entities in day field for display
+                                let decoded = schedule.day || '';
+                                for (let i = 0; i < 5; i++) {
+                                  decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+                                }
+                                // Remove duplicates and join
+                                return [...new Set(decoded.toUpperCase().split(/[\s,/]+/).filter(Boolean))].join('/');
+                              })()}
                             </span>
                           </td>
-                          <td 
-                            style={{ 
-                              padding: '18px 16px', 
-                              color: '#374151', 
-                              fontSize: '14px',
-                              fontWeight: '500'
+                          <td
+                            style={{
+                              padding: '18px 16px',
+                              color: '#1e293b',
+                              fontWeight: '600',
+                              fontSize: '14px'
                             }}
                           >
                             {schedule.time}
@@ -1197,7 +1361,7 @@ const InstructorDashboard = () => {
                               fontWeight: '500'
                             }}
                           >
-                            {schedule.course?.toUpperCase()}-{schedule.year?.charAt(0)?.toUpperCase()}{schedule.section}
+                            {schedule.course?.toUpperCase()}-{schedule.year?.charAt(0)?.toUpperCase()}{String(schedule.section || '').charAt(0)?.toUpperCase()}
                           </td>
                         </tr>
                       ))}

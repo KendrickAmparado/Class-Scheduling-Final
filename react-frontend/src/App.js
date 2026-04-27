@@ -43,7 +43,7 @@ const InstructorWorkloadView = lazy(() => import('./components/instructor/Instru
 function App() {
   return (
     <ErrorBoundary>
-      <Router>
+      <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <QueryProvider>
           <AlertsProvider>
             <ToastProvider>

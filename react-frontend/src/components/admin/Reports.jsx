@@ -7,6 +7,7 @@ import {
   faDownload,
   faGraduationCap,
   faCode,
+  faFileExport,
 } from '@fortawesome/free-solid-svg-icons';
 import apiClient from '../../services/apiClient.js';
 
@@ -32,6 +33,25 @@ const Reports = () => {
     clearPreview,
     scheduleCleanupAfterDownload,
   } = useDocumentPreview();
+
+  const getMostCommonValue = (items, fallback = '') => {
+    const counts = new Map();
+    items.forEach((value) => {
+      const key = (value || '').toString().trim();
+      if (!key) return;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    if (!counts.size) return fallback;
+    let best = fallback;
+    let max = -1;
+    counts.forEach((count, key) => {
+      if (count > max) {
+        best = key;
+        max = count;
+      }
+    });
+    return best;
+  };
 
 
   const courses = useMemo(() => [
@@ -943,11 +963,13 @@ const Reports = () => {
   // Unified PDF Export with all data
   const exportToPDF = async () => {
     try {
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
       const margin = 15;
       const headerColor = [15, 44, 99]; // #0D1A63
       let currentY = 0;
+      const commonSchoolYear = getMostCommonValue(allSchedules.map((s) => s.schoolYear), 'N/A');
+      const commonSemester = getMostCommonValue(allSchedules.map((s) => s.semester), 'N/A');
       
       // Generate document ID and barcode for document retrieval
       let barcodeDataURL = null;
@@ -969,7 +991,10 @@ const Reports = () => {
           },
           generatedBy: 'Administrator'
         });
-
+      
+  doc.setFontSize(10);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`School Year: ${commonSchoolYear}    Semester: ${commonSemester}`, margin, 18);
         if (docIdResponse.success) {
           documentId = docIdResponse.data.documentId;
           console.log('Generated document ID:', documentId);
@@ -1294,6 +1319,209 @@ const Reports = () => {
       alert('Failed to export PDF. Please try again.');
     }
   };
+
+  const exportHyflexPDF = async () => {
+    try {
+      if (!allSchedules.length) {
+        alert('No schedules available to export.');
+        return;
+      }
+
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 8;
+
+      const decodeDay = (day) => {
+        if (!day) return '';
+        let decoded = day;
+        for (let i = 0; i < 5; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        return decoded;
+      };
+
+      const formatShortDays = (day) => {
+        const dayMap = {
+          monday: 'M',
+          tuesday: 'T',
+          wednesday: 'W',
+          thursday: 'Th',
+          friday: 'F',
+          saturday: 'Sat',
+          sunday: 'Sun',
+        };
+
+        const tokens = decodeDay(day)
+          .split(/[/,]/)
+          .map((part) => part.trim().toLowerCase())
+          .filter(Boolean)
+          .map((part) => dayMap[part] || part.charAt(0).toUpperCase() + part.slice(1));
+
+        return [...new Set(tokens)].join('');
+      };
+
+      const getBlockLetter = (schedule) => {
+        if (schedule.blockLetter) return String(schedule.blockLetter).toUpperCase();
+        const sectionValue = String(schedule.section || '').trim();
+        const match = sectionValue.match(/[A-Za-z]$/);
+        return match ? match[0].toUpperCase() : '';
+      };
+
+      const getSubjectFields = (schedule) => {
+        const fallbackTitle = String(schedule.descriptiveTitle || schedule.subject || '').trim();
+        let subjectCode = String(schedule.subjectCode || '').trim();
+        let descriptiveTitle = fallbackTitle;
+
+        // If subject code is missing, infer it from the beginning of the title/subject text.
+        if (!subjectCode && fallbackTitle) {
+          const inferred = fallbackTitle.match(/^([A-Za-z]{2,10}\s*\d{1,3}[A-Za-z]?)/);
+          if (inferred) {
+            subjectCode = inferred[1].replace(/\s+/g, ' ').toUpperCase().trim();
+          }
+        }
+
+        // Remove subject code prefix from descriptive title if present.
+        if (subjectCode && descriptiveTitle) {
+          const escapedCode = subjectCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          descriptiveTitle = descriptiveTitle
+            .replace(new RegExp(`^${escapedCode}\\s*[-:]*\\s*`, 'i'), '')
+            .trim();
+        }
+
+        return {
+          subjectCode,
+          descriptiveTitle: descriptiveTitle || fallbackTitle,
+        };
+      };
+
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(12);
+      doc.text('HYBRID FLEXIBLE (HYFLEX) LEARNING SYSTEM', pageWidth / 2, 11, { align: 'center' });
+
+      doc.setFontSize(11);
+      doc.text('UNDERGRADUATE COURSE OFFERINGS', pageWidth / 2, 18, { align: 'center' });
+
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(10);
+      const semesterLabel = getMostCommonValue(allSchedules.map((s) => s.semester), '1st Semester');
+      const schoolYearLabel = getMostCommonValue(allSchedules.map((s) => s.schoolYear), '2024-2025');
+      doc.text(`${semesterLabel} S.Y. ${schoolYearLabel}`, pageWidth / 2, 24, { align: 'center' });
+
+      const rows = [...allSchedules]
+        .sort((a, b) => {
+          const courseA = String(a.course || '').toUpperCase();
+          const courseB = String(b.course || '').toUpperCase();
+          if (courseA !== courseB) return courseA.localeCompare(courseB);
+
+          const yearA = Number(a.year) || 0;
+          const yearB = Number(b.year) || 0;
+          if (yearA !== yearB) return yearA - yearB;
+
+          const sectionA = String(a.section || '');
+          const sectionB = String(b.section || '');
+          if (sectionA !== sectionB) return sectionA.localeCompare(sectionB);
+
+          const timeA = timeStringToMinutes((a.time || '').split(' - ')[0] || '');
+          const timeB = timeStringToMinutes((b.time || '').split(' - ')[0] || '');
+          return timeA - timeB;
+        })
+        .map((schedule) => {
+          const sectionCode = schedule.sectionCode || '';
+          const { subjectCode, descriptiveTitle } = getSubjectFields(schedule);
+          const lecUnit = Number.isFinite(Number(schedule.lecUnit))
+            ? Number(schedule.lecUnit)
+            : (Number.isFinite(Number(schedule.units)) ? Number(schedule.units) : '');
+          const labUnit = Number.isFinite(Number(schedule.labUnit)) ? Number(schedule.labUnit) : '';
+
+          return [
+            (schedule.course || '').toUpperCase(),
+            schedule.year || '',
+            getBlockLetter(schedule),
+            sectionCode,
+            subjectCode,
+            descriptiveTitle,
+            lecUnit,
+            labUnit,
+            schedule.timeDisplay || schedule.time || '',
+            formatShortDays(schedule.day),
+            '',
+            schedule.room || '',
+            schedule.instructor || '',
+            schedule.maxStudents || 30,
+            schedule.specialFee || '',
+          ];
+        });
+
+      doc.autoTable({
+        startY: 28,
+        head: [[
+          'COURSE',
+          'YEAR',
+          'BLOCK\nLETTER',
+          'SECTION\nCODE',
+          'SUBJECT\nCODE',
+          'DESCRIPTIVE TITLE',
+          'LEC\nUNIT',
+          'LAB\nUNIT',
+          'TIME',
+          'DAYS (F2F)',
+          'DAYS\n(FLS)',
+          'ROOM',
+          'INSTRUCTOR',
+          'MAXIMUM\nSTUDENTS',
+          'SPECIAL\nFEE',
+        ]],
+        body: rows,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [245, 245, 245],
+          textColor: [0, 0, 0],
+          fontStyle: 'bold',
+          fontSize: 7.2,
+          halign: 'center',
+          valign: 'middle',
+          lineColor: [0, 0, 0],
+          lineWidth: 0.3,
+        },
+        bodyStyles: {
+          textColor: [0, 0, 0],
+          fontSize: 8,
+          halign: 'left',
+          valign: 'middle',
+          lineColor: [0, 0, 0],
+          lineWidth: 0.2,
+        },
+        columnStyles: {
+          0: { cellWidth: 14, halign: 'center' },
+          1: { cellWidth: 9, halign: 'center' },
+          2: { cellWidth: 13, halign: 'center' },
+          3: { cellWidth: 15, halign: 'center' },
+          4: { cellWidth: 15, halign: 'center' },
+          5: { cellWidth: 52 },
+          6: { cellWidth: 10, halign: 'center' },
+          7: { cellWidth: 10, halign: 'center' },
+          8: { cellWidth: 22, halign: 'center' },
+          9: { cellWidth: 16, halign: 'center' },
+          10: { cellWidth: 11, halign: 'center' },
+          11: { cellWidth: 19, halign: 'center' },
+          12: { cellWidth: 32 },
+          13: { cellWidth: 15, halign: 'center' },
+          14: { cellWidth: 15, halign: 'center' },
+        },
+        margin: { left: margin, right: margin },
+        styles: {
+          cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 },
+        },
+      });
+
+      const pdfBlob = doc.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      openPreview({ type: 'pdf', url });
+    } catch (error) {
+      console.error('Error exporting HYFLEX PDF:', error);
+      alert('Failed to export HYFLEX PDF. Please try again.');
+    }
+  };
   
 
 
@@ -1303,10 +1531,39 @@ const Reports = () => {
       <Sidebar />
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <Header title="Reports" />
-        <div className="dashboard-content" style={{ marginTop: '140px', background: '#fafafa' }}>
-
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>Class Schedule Reports</h2>
-          <p style={{ margin: '0 0 24px 0', color: '#6b7280', fontSize: '14px', fontWeight: '500' }}>Export comprehensive reports including schedules, sections, rooms, and instructors</p>
+        <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+          {/* Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faFileExport} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Class Schedule Reports
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Export comprehensive reports including schedules, sections, rooms, and instructors
+              </p>
+            </div>
+          </div>
           {/* Export Section */}
           {loading ? (
             <div style={{ 
@@ -1385,6 +1642,37 @@ const Reports = () => {
                 >
                   <FontAwesomeIcon icon={faDownload} />
                   Export as Excel
+                </button>
+                <button
+                  onClick={exportHyflexPDF}
+                  style={{
+                    padding: '14px 28px',
+                    background: '#0f766e',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '10px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    boxShadow: '0 4px 12px rgba(15, 118, 110, 0.2)',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-3px)';
+                    e.currentTarget.style.background = '#115e59';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(15, 118, 110, 0.3)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.background = '#0f766e';
+                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 118, 110, 0.2)';
+                  }}
+                >
+                  <FontAwesomeIcon icon={faFileExport} />
+                  Export HYFLEX
                 </button>
                 <button
                   onClick={exportToPDF}

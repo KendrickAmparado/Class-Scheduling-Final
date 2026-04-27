@@ -10,7 +10,8 @@ import {
   faTimes,
   faUsers,
   faExclamationCircle,
-  faLayerGroup
+  faLayerGroup,
+  faObjectGroup
 } from '@fortawesome/free-solid-svg-icons';
 import apiClient from '../../services/apiClient.js';
 import { useToast } from '../common/ToastProvider.jsx';
@@ -18,8 +19,11 @@ import ConfirmationDialog from '../common/ConfirmationDialog.jsx';
 
 const SectionManagement = () => {
   const { showToast } = useToast();
+  const currentYear = new Date().getFullYear();
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedYear, setSelectedYear] = useState(null);
+  const [selectedSchoolYear, setSelectedSchoolYear] = useState(`${currentYear}-${currentYear + 1}`);
+  const [selectedSemester, setSelectedSemester] = useState('1st Semester');
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -65,6 +69,55 @@ const SectionManagement = () => {
     { id: '4thyear', label: '4th Year', year: 4 }
   ], []);
 
+  const semesterOptions = useMemo(() => ['1st Semester', '2nd Semester'], []);
+
+  const filterPanelStyle = {
+    background: '#ffffff',
+    padding: '24px',
+    borderRadius: '20px',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+    border: '1px solid rgba(226, 232, 240, 0.8)',
+    marginBottom: '24px',
+    position: 'relative',
+    overflow: 'hidden',
+  };
+
+  const filterGridStyle = {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+    gap: '18px',
+  };
+
+  const filterFieldStyle = {
+    padding: '16px 18px',
+    background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+    border: '1px solid #e2e8f0',
+    borderRadius: '16px',
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.75)',
+  };
+
+  const filterLabelStyle = {
+    display: 'block',
+    fontSize: '12px',
+    color: '#0f172a',
+    fontWeight: 800,
+    marginBottom: '8px',
+    letterSpacing: '0.3px',
+  };
+
+  const filterSelectStyle = {
+    width: '100%',
+    padding: '14px 16px',
+    border: '2px solid #dbe2ea',
+    borderRadius: '14px',
+    fontSize: '15px',
+    fontWeight: 600,
+    color: '#0f172a',
+    background: '#ffffff',
+    outline: 'none',
+    boxSizing: 'border-box',
+  };
+
 
   const fetchSections = useCallback(async () => {
     if (!selectedCourse || !selectedYear) {
@@ -78,9 +131,15 @@ const SectionManagement = () => {
     try {
       const yearLevel = yearLevels.find(y => y.id === selectedYear);
       const yearValue = yearLevel ? String(yearLevel.year) : selectedYear;
-      const response = await apiClient.get(`/api/sections?course=${selectedCourse}&year=${yearValue}`);
+      const response = await apiClient.get(`/api/sections?course=${selectedCourse}&year=${yearValue}&schoolYear=${encodeURIComponent(selectedSchoolYear)}&semester=${encodeURIComponent(selectedSemester)}`);
       if (Array.isArray(response.data)) {
-        const sortedSections = response.data.sort((a, b) => 
+        const filteredSections = response.data.filter(section => {
+          const sectionSchoolYear = (section.schoolYear || '').trim();
+          const sectionSemester = (section.semester || '').trim();
+          return sectionSchoolYear === selectedSchoolYear && sectionSemester === selectedSemester;
+        });
+
+        const sortedSections = filteredSections.sort((a, b) =>
           a.name.localeCompare(b.name)
         );
         setSections(sortedSections);
@@ -89,8 +148,14 @@ const SectionManagement = () => {
         setSections([]);
       }
       setLoadingArchived(true);
-      const archivedRes = await apiClient.get(`/api/sections/archived/list?course=${selectedCourse}&year=${yearValue}`);
-      setArchivedSections(Array.isArray(archivedRes.data) ? archivedRes.data : []);
+      const archivedRes = await apiClient.get(`/api/sections/archived/list?course=${selectedCourse}&year=${yearValue}&schoolYear=${encodeURIComponent(selectedSchoolYear)}&semester=${encodeURIComponent(selectedSemester)}`);
+      const filteredArchived = Array.isArray(archivedRes.data) ? archivedRes.data.filter(section => {
+        const sectionSchoolYear = (section.schoolYear || '').trim();
+        const sectionSemester = (section.semester || '').trim();
+        return sectionSchoolYear === selectedSchoolYear && sectionSemester === selectedSemester;
+      }) : [];
+
+      setArchivedSections(filteredArchived);
       setLoadingArchived(false);
     } catch (err) {
       setError('Error fetching sections');
@@ -100,7 +165,7 @@ const SectionManagement = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedCourse, selectedYear, yearLevels]);
+  }, [selectedCourse, selectedYear, selectedSchoolYear, selectedSemester, yearLevels]);
 
   useEffect(() => {
     fetchSections();
@@ -108,14 +173,20 @@ const SectionManagement = () => {
 
   const handleAddSection = async (e) => {
     e.preventDefault();
-    if (!newSectionName.trim()) {
-      showToast('Please enter a section code', 'error');
+    const normalizedBlockLetter = newSectionName.trim().toUpperCase();
+    if (!normalizedBlockLetter) {
+      showToast('Please enter a block letter', 'error');
       return;
     }
-    // Validate pattern: alphanumeric code (letters and/or numbers), 2-6 chars
-    const validPattern = /^[A-Z0-9]{2,6}$/;
-    if (!validPattern.test(newSectionName.trim())) {
-      showToast('Section code must be 2–6 alphanumeric characters (letters or numbers)', 'error');
+    // Validate pattern: alphanumeric code (letters and/or numbers), 1-6 chars
+    const validPattern = /^[A-Z0-9]{1,6}$/;
+    const isValidBlockLetter = validPattern.test(normalizedBlockLetter);
+    if (!isValidBlockLetter) {
+      showToast('Block letter must be 1-6 uppercase letters or numbers.', 'error');
+      return;
+    }
+    if (!validPattern.test(normalizedBlockLetter)) {
+      showToast('Block letter must be 2–6 alphanumeric characters (letters or numbers)', 'error');
       return;
     }
     if (!selectedCourse || !selectedYear) {
@@ -129,7 +200,9 @@ const SectionManagement = () => {
       const response = await apiClient.post('/api/sections/create', {
         course: selectedCourse,
         year: yearValue,
-        name: newSectionName.trim(),
+        schoolYear: selectedSchoolYear,
+        semester: selectedSemester,
+        name: normalizedBlockLetter,
       });
       if (response.data.success) {
         showToast('Section added successfully!', 'success');
@@ -158,6 +231,26 @@ const SectionManagement = () => {
     }
   };
 
+  const handleDeleteSectionPermanently = (section) => {
+    setConfirmDialog({
+      show: true,
+      title: 'Delete Permanently',
+      message: `Are you sure you want to permanently delete section "${section.name}"? This action cannot be undone.`,
+      onConfirm: async () => {
+        try {
+          await apiClient.delete(`/api/sections/${section._id}/permanent`);
+          showToast('Section deleted permanently', 'success');
+          setArchivedSections(archivedSections.filter(s => s._id !== section._id));
+          setConfirmDialog({ show: false, title: '', message: '', onConfirm: null, destructive: true });
+        } catch {
+          showToast('Failed to delete section', 'error');
+          setConfirmDialog({ show: false, title: '', message: '', onConfirm: null, destructive: true });
+        }
+      },
+      destructive: true
+    });
+  };
+
   const handleOpenArchivedModal = () => {
     setShowArchivedModal(true);
     if (archivedSections.length === 0) {
@@ -174,7 +267,7 @@ const SectionManagement = () => {
     try {
       const yearLevel = yearLevels.find(y => y.id === selectedYear);
       const yearValue = yearLevel ? String(yearLevel.year) : selectedYear;
-      const res = await apiClient.get(`/api/sections/archived/list?course=${selectedCourse}&year=${yearValue}`);
+      const res = await apiClient.get(`/api/sections/archived/list?course=${selectedCourse}&year=${yearValue}&schoolYear=${encodeURIComponent(selectedSchoolYear)}&semester=${encodeURIComponent(selectedSemester)}`);
       setArchivedSections(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Error fetching archived sections', err);
@@ -213,12 +306,72 @@ const SectionManagement = () => {
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <Header title="Section Management" />
         <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>
-            Section Management
-          </h2>
-          <p style={{ margin: '0 0 24px 0', fontSize: '14px', color: '#6b7280', fontWeight: '500' }}>
-            Select a course and year level to create, manage, and organize student sections
-          </p>
+          {/* Header Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '28px 32px',
+            marginBottom: '32px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px'
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <FontAwesomeIcon icon={faObjectGroup} style={{ fontSize: '32px', color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '24px', fontWeight: '700', color: '#ffffff' }}>
+                Section Management
+              </h2>
+              <p style={{ margin: 0, fontSize: '15px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500', lineHeight: '1.5' }}>
+                Select a course and year level to create, manage, and organize student sections
+              </p>
+            </div>
+          </div>
+          <div style={filterPanelStyle}>
+            <div style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: '4px',
+              background: 'linear-gradient(135deg, #0D1A63 0%, #1d4ed8 100%)',
+            }} />
+            <div style={filterGridStyle}>
+              <div style={filterFieldStyle}>
+                <label style={filterLabelStyle}>School Year</label>
+                <input
+                  type="text"
+                  value={selectedSchoolYear}
+                  onChange={(e) => setSelectedSchoolYear(e.target.value)}
+                  style={filterSelectStyle}
+                  placeholder="e.g. 2025-2026"
+                />
+              </div>
+              <div style={filterFieldStyle}>
+                <label style={filterLabelStyle}>Semester</label>
+                <select
+                  value={selectedSemester}
+                  onChange={(e) => setSelectedSemester(e.target.value)}
+                  style={filterSelectStyle}
+                >
+                  <option value="">Semester</option>
+                  <option value="1st Semester">1st Semester</option>
+                  <option value="2nd Semester">2nd Semester</option>
+                </select>
+              </div>
+            </div>
+          </div>
           {/* Enhanced Course Selection */}
           <div style={{
             background: '#ffffff',
@@ -476,12 +629,17 @@ const SectionManagement = () => {
                     margin: 0,
                     fontWeight: '500',
                   }}>
-                    {sections.length} active section(s)
+                    {sections.length} active section(s) • {selectedSchoolYear} • {selectedSemester}
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                   <button
-                    onClick={() => setShowAddSectionPopup(true)}
+                    onClick={() => {
+                      if (!selectedSemester) {
+                        setSelectedSemester('1st Semester');
+                      }
+                      setShowAddSectionPopup(true);
+                    }}
                     style={{
                       padding: '12px 24px',
                       background: currentCourse.color,
@@ -648,7 +806,7 @@ const SectionManagement = () => {
                         color: '#1e293b',
                         letterSpacing: '-0.3px',
                       }}>
-                        {courses.find(c => c.id === selectedCourse)?.shortName}-{yearLevels.find(y => y.id === selectedYear)?.year}{section.name}
+                        {String(courses.find(c => c.id === selectedCourse)?.shortName).toUpperCase()}-{yearLevels.find(y => y.id === selectedYear)?.year}{String(section.name || '').toUpperCase()}
                       </div>
                       <button
                         onClick={() => handleArchiveSection(section)}
@@ -847,7 +1005,7 @@ const SectionManagement = () => {
                         >
                           <div>
                             <div style={{ fontWeight: 800, fontSize: '16px', color: '#1e293b', marginBottom: '4px' }}>
-                              {s.name}
+                              {String(s.name || '').toUpperCase()}
                             </div>
                             <div style={{ fontSize: 12, color: '#64748b' }}>
                               {courses.find(c => c.id === selectedCourse)?.shortName} - {yearLevels.find(y => y.id === selectedYear)?.label}
@@ -878,6 +1036,31 @@ const SectionManagement = () => {
                               }}
                             >
                               Restore
+                            </button>
+                            <button
+                              onClick={() => handleDeleteSectionPermanently(s)}
+                              style={{
+                                padding: '8px 16px',
+                                background: '#dc2626',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                fontWeight: '600',
+                                fontSize: '12px',
+                                transition: 'all 0.3s ease',
+                                boxShadow: '0 2px 8px rgba(220, 38, 38, 0.2)',
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(220, 38, 38, 0.3)';
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = '0 2px 8px rgba(220, 38, 38, 0.2)';
+                              }}
+                            >
+                              Delete Permanently
                             </button>
                           </div>
                         </div>
@@ -957,6 +1140,14 @@ const SectionManagement = () => {
                     }}>
                       Create a new section for {courses.find(c => c.id === selectedCourse)?.shortName} - {yearLevels.find(y => y.id === selectedYear)?.label}
                     </p>
+                    <p style={{
+                      fontSize: '12px',
+                      color: '#0D1A63',
+                      margin: '4px 0 0 0',
+                      fontWeight: '600',
+                    }}>
+                      {selectedSchoolYear} • {selectedSemester}
+                    </p>
                   </div>
                   <button
                     onClick={() => {
@@ -996,6 +1187,74 @@ const SectionManagement = () => {
                 </div>
 
                 <form onSubmit={handleAddSection}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                      gap: '14px',
+                      marginBottom: '20px',
+                    }}
+                  >
+                    <div>
+                      <label style={{
+                        display: 'block',
+                        marginBottom: '8px',
+                        fontWeight: '700',
+                        color: '#1e293b',
+                        fontSize: '14px',
+                      }}>
+                        School Year
+                      </label>
+                      <input
+                        type="text"
+                        value={selectedSchoolYear}
+                        readOnly
+                        disabled={addingSection}
+                        placeholder="2025-2026"
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          border: '2px solid #e5e7eb',
+                          borderRadius: '10px',
+                          fontSize: '15px',
+                          outline: 'none',
+                          background: '#ffffff',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{
+                        display: 'block',
+                        marginBottom: '8px',
+                        fontWeight: '700',
+                        color: '#1e293b',
+                        fontSize: '14px',
+                      }}>
+                        Semester
+                      </label>
+                      <select
+                        value={selectedSemester}
+                        disabled
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          border: '2px solid #e5e7eb',
+                          borderRadius: '10px',
+                          fontSize: '15px',
+                          outline: 'none',
+                          background: '#ffffff',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        {semesterOptions.map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{
                         display: 'block',
@@ -1004,7 +1263,7 @@ const SectionManagement = () => {
                         color: '#1e293b',
                         fontSize: '14px',
                       }}>
-                        Section Code
+                        Block Letter
                       </label>
                     <input
                       type="text"
@@ -1017,7 +1276,7 @@ const SectionManagement = () => {
                         const limited = filtered.slice(0, 6);
                         setNewSectionName(limited);
                       }}  
-                      placeholder="e.g., A1, B2, C10, 101A"
+                      placeholder="e.g., A, B, C"
                       style={{
                         width: '100%',
                         padding: '12px',
@@ -1027,6 +1286,7 @@ const SectionManagement = () => {
                         outline: 'none',
                         transition: 'all 0.3s ease',
                         boxSizing: 'border-box',
+                        textTransform: 'uppercase',
                       }}
                       onFocus={(e) => {
                         e.target.style.borderColor = currentCourse?.color || '#f97316';

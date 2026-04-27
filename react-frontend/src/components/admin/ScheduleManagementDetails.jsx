@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
@@ -28,6 +28,62 @@ import ConflictResolutionModal from './ConflictResolutionModal.jsx';
 import VersionConflictModal from '../common/VersionConflictModal.jsx';
 
 // ============== SCHEDULE VALIDATION UTILITIES ==============
+
+// Helper function to check for consecutive classes
+const checkConsecutiveClasses = (existingSchedules, newScheduleTime, newScheduleDay) => {
+  if (!existingSchedules || !Array.isArray(existingSchedules)) return { hasConsecutive: false, count: 0 };
+
+  // Parse the new schedule time to get start and end minutes
+  const parseTime = (timeStr) => {
+    const [time, period] = timeStr.trim().split(' ');
+    let [hours, minutes] = time.split(':').map(Number);
+    if (period.toLowerCase() === 'pm' && hours !== 12) hours += 12;
+    if (period.toLowerCase() === 'am' && hours === 12) hours = 0;
+    return hours * 60 + minutes;
+  };
+
+  const newStart = parseTime(newScheduleTime.split(' - ')[0]);
+  const newEnd = parseTime(newScheduleTime.split(' - ')[1]);
+
+  // Filter schedules on the same day
+  const sameDaySchedules = existingSchedules.filter(s => {
+    if (!s.day) return false;
+    const decodedDay = s.day.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+    const scheduleDays = decodedDay.split('/').map(d => d.trim().toUpperCase());
+    return scheduleDays.includes(newScheduleDay.toUpperCase());
+  });
+
+  // Sort by start time
+  const sortedSchedules = sameDaySchedules.map(s => ({
+    ...s,
+    start: parseTime(s.time.split(' - ')[0]),
+    end: parseTime(s.time.split(' - ')[1])
+  })).sort((a, b) => a.start - b.start);
+
+  // Check for consecutive classes (within 60 minutes gap)
+  let consecutiveCount = 1;
+  let maxConsecutive = 1;
+
+  // Add new schedule to the sorted list temporarily
+  const allSchedules = [...sortedSchedules, { start: newStart, end: newEnd }].sort((a, b) => a.start - b.start);
+
+  for (let i = 1; i < allSchedules.length; i++) {
+    const prev = allSchedules[i - 1];
+    const curr = allSchedules[i];
+    const gap = curr.start - prev.end;
+
+    // If gap is less than 60 minutes, it's consecutive
+    if (gap < 60) {
+      consecutiveCount++;
+      maxConsecutive = Math.max(maxConsecutive, consecutiveCount);
+    } else {
+      consecutiveCount = 1;
+    }
+  }
+
+  return { hasConsecutive: maxConsecutive >= 3, count: maxConsecutive };
+};
+
 const parseTime = (timeStr) => {
   const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
   if (!match) return null;
@@ -244,7 +300,13 @@ const checkScheduleConflicts = (newSchedule, existingSchedules) => {
 const ScheduleManagementDetails = () => {
   const { course, year } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast } = useToast();
+
+  const currentYear = new Date().getFullYear();
+  const queryParams = new URLSearchParams(location.search);
+  const schoolYearFromQuery = queryParams.get('schoolYear') || `${currentYear}-${currentYear + 1}`;
+  const semesterFromQuery = queryParams.get('semester') || '1st Semester';
 
   const formatYearParam = (yearParam) => {
     // Extract just the numeric part (1, 2, 3, 4) from year parameter like "1styear" or "1st year"
@@ -262,6 +324,7 @@ const ScheduleManagementDetails = () => {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(false);
   const [addingSchedule, setAddingSchedule] = useState(false);
+  const [skipConsecutiveCheck, setSkipConsecutiveCheck] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState({ show: false, title: '', message: '', onConfirm: null, destructive: false });
   const [conflictDetails, setConflictDetails] = useState(null);
   const [pendingScheduleData, setPendingScheduleData] = useState(null);
@@ -273,16 +336,23 @@ const ScheduleManagementDetails = () => {
   const [showArchivedModal, setShowArchivedModal] = useState(false);
   const [archivedSchedules, setArchivedSchedules] = useState([]);
   const [archivedLoading, setArchivedLoading] = useState(false);
-  const [formDay, setFormDay] = useState('');
+  const [formDays, setFormDays] = useState([]);
+  const [editFormDays, setEditFormDays] = useState([]);
   const [formInstructor, setFormInstructor] = useState('');
   const [formRoom, setFormRoom] = useState('');
+  const [formSectionCode, setFormSectionCode] = useState('');
+  const [formSubjectCode, setFormSubjectCode] = useState('');
   const [availabilitySlots, setAvailabilitySlots] = useState([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [showVersionConflictModal, setShowVersionConflictModal] = useState(false);
+  const selectedSectionBlockLetter = String(selectedSection?.name || '').trim().toUpperCase();
+  const selectedSchoolYear = schoolYearFromQuery;
+  const selectedSemester = semesterFromQuery;
   const startTimeInputRef = useRef(null);
   const endTimeInputRef = useRef(null);
   const startPeriodRef = useRef(null);
   const endPeriodRef = useRef(null);
+  const primaryFormDay = formDays[0] || '';
 
   const courseDetails = {
     bsit: {
@@ -316,7 +386,7 @@ const ScheduleManagementDetails = () => {
   };
 
   // Filter instructors based on the current course
-  const getFilteredInstructors = useCallback(() => {
+  const getFilteredInstructors = useCallback((schoolYear = selectedSchoolYear, semester = selectedSemester) => {
     try {
       if (!instructors || !Array.isArray(instructors)) return [];
       if (!course) return instructors; // If no course, show all
@@ -327,9 +397,18 @@ const ScheduleManagementDetails = () => {
       const filtered = instructors.filter(inst => {
         if (!inst) return false;
         if (!inst.department) return false; // Exclude instructors without department
+        if (!inst.schoolYear || !inst.semester) return false;
         
         const instDept = String(inst.department).trim().toLowerCase();
         if (!instDept) return false; // Exclude empty departments
+
+        const normalizedSchoolYear = String(schoolYear || '').trim();
+        const normalizedSemester = String(semester || '').trim();
+        const instructorSchoolYear = String(inst.schoolYear || '').trim();
+        const instructorSemester = String(inst.semester || '').trim();
+
+        if (normalizedSchoolYear && instructorSchoolYear !== normalizedSchoolYear) return false;
+        if (normalizedSemester && instructorSemester !== normalizedSemester) return false;
         
         return allowedDepartments.some(dept => {
           const deptLower = String(dept).toLowerCase();
@@ -345,14 +424,14 @@ const ScheduleManagementDetails = () => {
       console.error('Error filtering instructors:', error);
       return instructors || []; // Fallback to all instructors on error
     }
-  }, [instructors, course]);
+  }, [instructors, course, selectedSchoolYear, selectedSemester]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const [sectionsRes, schedulesRes, instructorsRes, roomsRes] = await Promise.all([
-        apiClient.get(`/api/sections?course=${course}&year=${normalizedYear}`),
-        apiClient.get(`/api/schedule?course=${course}&year=${normalizedYear}`),
+        apiClient.get(`/api/sections?course=${course}&year=${normalizedYear}&schoolYear=${encodeURIComponent(schoolYearFromQuery)}&semester=${encodeURIComponent(semesterFromQuery)}`),
+        apiClient.get(`/api/schedule?course=${course}&year=${normalizedYear}&schoolYear=${encodeURIComponent(schoolYearFromQuery)}&semester=${encodeURIComponent(semesterFromQuery)}`),
         apiClient.get('/api/instructors'),
         apiClient.get('/api/rooms')
       ]);
@@ -390,7 +469,9 @@ const ScheduleManagementDetails = () => {
           id: inst.instructorId || inst._id,
           name: `${inst.firstname} ${inst.lastname}`,
           email: inst.email,
-          department: inst.department || ''
+          department: inst.department || '',
+          schoolYear: inst.schoolYear || '',
+          semester: inst.semester || ''
         }));
       setInstructors(activeInstructors);
       
@@ -401,19 +482,25 @@ const ScheduleManagementDetails = () => {
       } else if (roomsRes.data?.rooms && Array.isArray(roomsRes.data.rooms)) {
         roomsArray = roomsRes.data.rooms;
       }
-      setRooms(roomsArray);
+      // Natural sort keeps numeric room names in expected order (e.g., CL 2 before CL 10).
+      const sortedRooms = [...roomsArray].sort((a, b) => {
+        const nameA = formatRoomLabel(a?.room || a?.name || '');
+        const nameB = formatRoomLabel(b?.room || b?.name || '');
+        return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
+      });
+      setRooms(sortedRooms);
     } catch (error) {
       showToast('Error fetching data.', 'error');
       console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
     }
-  }, [course, normalizedYear, showToast]);
+  }, [course, normalizedYear, schoolYearFromQuery, semesterFromQuery, showToast]);
 
   const fetchArchivedSchedules = async () => {
     setArchivedLoading(true);
     try {
-      const res = await apiClient.get('/api/schedule/archived');
+      const res = await apiClient.get(`/api/schedule/archived?schoolYear=${encodeURIComponent(schoolYearFromQuery)}&semester=${encodeURIComponent(semesterFromQuery)}`);
       if (Array.isArray(res.data)) setArchivedSchedules(res.data);
       else if (res.data?.schedules && Array.isArray(res.data.schedules)) setArchivedSchedules(res.data.schedules);
       else setArchivedSchedules([]);
@@ -439,7 +526,7 @@ const ScheduleManagementDetails = () => {
   }, [sections, selectedSection]);
 
   useEffect(() => {
-    if (!showAddSchedulePopup || !selectedSection || !formDay) {
+    if (!showAddSchedulePopup || !primaryFormDay) {
       if (!showAddSchedulePopup) {
         setAvailabilitySlots([]);
       }
@@ -451,13 +538,15 @@ const ScheduleManagementDetails = () => {
       setAvailabilityLoading(true);
       try {
         const params = {
-          day: formDay,
+          day: primaryFormDay,
           course,
           year: normalizedYear,
-          section: selectedSection.name,
+          schoolYear: schoolYearFromQuery,
+          semester: semesterFromQuery,
         };
         if (formInstructor) params.instructor = formInstructor;
         if (formRoom) params.room = formRoom;
+        if (selectedSectionBlockLetter) params.section = selectedSectionBlockLetter;
         const { data } = await apiClient.getScheduleAvailability(params);
         if (cancelled) return;
         setAvailabilitySlots(data?.availability || []);
@@ -466,9 +555,7 @@ const ScheduleManagementDetails = () => {
         console.error('Failed to fetch availability:', error);
         setAvailabilitySlots([]);
       } finally {
-        if (!cancelled) {
-          setAvailabilityLoading(false);
-        }
+        setAvailabilityLoading(false);
       }
     };
 
@@ -478,18 +565,22 @@ const ScheduleManagementDetails = () => {
     };
   }, [
     showAddSchedulePopup,
-    selectedSection,
-    formDay,
+    primaryFormDay,
+    selectedSectionBlockLetter,
     formInstructor,
     formRoom,
     course,
     normalizedYear,
+    schoolYearFromQuery,
+    semesterFromQuery,
   ]);
   
   const resetAddScheduleState = useCallback(() => {
-    setFormDay('');
+    setFormDays([]);
     setFormInstructor('');
     setFormRoom('');
+    setFormSectionCode('');
+    setFormSubjectCode('');
     setAvailabilitySlots([]);
     if (startTimeInputRef.current) startTimeInputRef.current.value = '';
     if (startPeriodRef.current) startPeriodRef.current.value = 'AM';
@@ -510,7 +601,20 @@ const ScheduleManagementDetails = () => {
   };
   
   const getSectionSchedules = useCallback((sectionName) => {
-    const sectionSchedules = schedules.filter(sched => sched.section === sectionName);
+    const normalize = (value) => String(value || '').trim().toLowerCase();
+    const targetSection = normalize(sectionName);
+    if (!targetSection) return [];
+
+    const sectionSchedules = schedules.filter((schedule) => {
+      const scheduleSection = normalize(schedule.section);
+      if (!scheduleSection) return false;
+      return (
+        scheduleSection === targetSection ||
+        scheduleSection.includes(targetSection) ||
+        targetSection.includes(scheduleSection)
+      );
+    });
+
     return sortSchedulesByTime(sectionSchedules);
   }, [schedules]);
 
@@ -534,28 +638,187 @@ const ScheduleManagementDetails = () => {
     e.preventDefault();
     setAddingSchedule(true);
 
+    // Reset skip flag at the start of each submission
+    const shouldSkipConsecutive = skipConsecutiveCheck;
+    if (skipConsecutiveCheck) {
+      setSkipConsecutiveCheck(false);
+    }
+
     const formData = new FormData(e.target);
+    const selectedDays = formData.getAll('day').map((d) => String(d).trim().toUpperCase()).filter(Boolean);
+    if (selectedDays.length === 0) {
+      showToast('Please select at least one day.', 'error');
+      setAddingSchedule(false);
+      return;
+    }
+
+    // Validate day combinations - only allow: Monday/Thursday, Tuesday/Friday, or Wednesday alone
+    const validCombinations = [
+      ['MONDAY', 'THURSDAY'],
+      ['TUESDAY', 'FRIDAY'],
+      ['WEDNESDAY']
+    ];
+
+    const sortedSelectedDays = [...selectedDays].sort();
+    const isValidCombination = validCombinations.some(combo => {
+      const sortedCombo = [...combo].sort();
+      return sortedCombo.length === sortedSelectedDays.length &&
+             sortedCombo.every((day, index) => day === sortedSelectedDays[index]);
+    });
+
+    if (!isValidCombination) {
+      showToast('Invalid day combination. Only allowed combinations are: Monday/Thursday, Tuesday/Friday, or Wednesday alone.', 'error');
+      setAddingSchedule(false);
+      return;
+    }
+
+    // Validate time duration based on day selection
+    const startTime = formData.get('startTime');
+    const startPeriod = formData.get('startPeriod');
+    const endTime = formData.get('endTime');
+    const endPeriod = formData.get('endPeriod');
+
+    const parseTime = (time, period) => {
+      const [hours, minutes] = time.split(':').map(Number);
+      let adjustedHours = hours;
+      if (period === 'PM' && hours !== 12) adjustedHours += 12;
+      if (period === 'AM' && hours === 12) adjustedHours = 0;
+      return adjustedHours * 60 + minutes; // Convert to minutes
+    };
+
+    const startMinutes = parseTime(startTime, startPeriod);
+    const endMinutes = parseTime(endTime, endPeriod);
+    const durationMinutes = endMinutes - startMinutes;
+
+    if (durationMinutes <= 0) {
+      showToast('End time must be after start time. Please check if you selected the correct AM/PM period.', 'error');
+      setAddingSchedule(false);
+      return;
+    }
+
+    // Determine max duration based on day selection
+    const isWednesday = sortedSelectedDays.length === 1 && sortedSelectedDays[0] === 'WEDNESDAY';
+    const maxDurationMinutes = isWednesday ? 300 : 150; // 5 hours for Wednesday, 2.5 hours for others
+
+    if (durationMinutes > maxDurationMinutes) {
+      const maxHours = isWednesday ? 5 : 2.5;
+      const durationHours = (durationMinutes / 60).toFixed(1);
+      showToast(`Your time is ${durationHours} hours, which exceeds the maximum of ${maxHours} hours.`, 'error');
+      setAddingSchedule(false);
+      return;
+    }
+
+    const toTimeString = (timeStr, p) => `${timeStr} ${p}`;
+
+    const sectionBlockLetter = selectedSectionBlockLetter;
+    const sectionCode = String(formSectionCode || '').trim().toUpperCase();
+    const subjectCode = String(formData.get('subjectCode') || '').trim().toUpperCase();
+    const subjectName = String(formData.get('subject') || '').trim();
     const instructorName = formData.get('instructor');
-    
+
+    if (!sectionBlockLetter) {
+      showToast('Please select a section block letter.', 'error');
+      setAddingSchedule(false);
+      return;
+    }
+    if (!sectionCode) {
+      showToast('Please enter a section code.', 'error');
+      setAddingSchedule(false);
+      return;
+    }
+    if (!subjectCode) {
+      showToast('Please enter a subject code.', 'error');
+      setAddingSchedule(false);
+      return;
+    }
+
+    // Check for consecutive classes for instructor
+    const newTime = `${toTimeString(formData.get('startTime'), formData.get('startPeriod'))} - ${toTimeString(formData.get('endTime'), formData.get('endPeriod'))}`;
+    const instructorSchedules = schedules.filter(s => s.instructor === instructorName);
+    const instructorConsecutive = checkConsecutiveClasses(instructorSchedules, newTime, selectedDays[0]);
+
+    // Check for consecutive classes for section
+    const sectionSchedules = schedules.filter(s => s.section === selectedSectionBlockLetter);
+    const sectionConsecutive = checkConsecutiveClasses(sectionSchedules, newTime, selectedDays[0]);
+
+    // If either has 3 or more consecutive classes, show confirmation dialog
+    if (!shouldSkipConsecutive && (instructorConsecutive.hasConsecutive || sectionConsecutive.hasConsecutive)) {
+      const entity = instructorConsecutive.hasConsecutive ? 'instructor' : 'section';
+      const count = instructorConsecutive.hasConsecutive ? instructorConsecutive.count : sectionConsecutive.count;
+      setAddingSchedule(false);
+      setConfirmDialog({
+        show: true,
+        title: '3 Consecutive Classes Warning',
+        message: `The ${entity} will have ${count} consecutive classes with this schedule. A 1-hour break is recommended between classes. Do you still want to proceed?`,
+        onConfirm: () => {
+          setConfirmDialog({ show: false, title: '', message: '', onConfirm: null, destructive: false });
+          setSkipConsecutiveCheck(true);
+          // Re-submit the form
+          e.target.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        },
+        destructive: false
+      });
+      return;
+    }
+
     // Find instructor email from the instructor name
     const selectedInstructor = instructors.find(inst => inst.name === instructorName);
     const instructorEmail = selectedInstructor ? selectedInstructor.email : '';
-    
+
+    // Check if instructor's school year and semester match the schedule
+    const scheduleSchoolYear = formData.get('schoolYear') || selectedSchoolYear;
+    const scheduleSemester = formData.get('semester') || selectedSemester;
+
+    console.log('🔍 Instructor validation check:', {
+      instructorName,
+      instructorSchoolYear: selectedInstructor?.schoolYear,
+      instructorSemester: selectedInstructor?.semester,
+      scheduleSchoolYear,
+      scheduleSemester
+    });
+
+    if (selectedInstructor) {
+      if (selectedInstructor.schoolYear && selectedInstructor.schoolYear !== scheduleSchoolYear) {
+        console.log('❌ School year mismatch');
+        showToast(`Instructor's school year (${selectedInstructor.schoolYear}) does not match schedule school year (${scheduleSchoolYear}). Please update the instructor's school year in Faculty Management or select a different school year.`, 'error');
+        setAddingSchedule(false);
+        return;
+      }
+      if (selectedInstructor.semester && selectedInstructor.semester !== scheduleSemester) {
+        console.log('❌ Semester mismatch');
+        showToast(`Instructor's semester (${selectedInstructor.semester}) does not match schedule semester (${scheduleSemester}). Please update the instructor's semester in Faculty Management or select a different semester.`, 'error');
+        setAddingSchedule(false);
+        return;
+      }
+      console.log('✅ Validation passed');
+    }
+
     // Creating schedule for instructor
-    
-    const toTimeString = (timeStr, p) => `${timeStr} ${p}`;
 
     const scheduleData = {
       course,
       year: normalizedYear,
-      section: selectedSection.name,
-      subject: formData.get('subject'),
-      day: formData.get('day'),
+      schoolYear: scheduleSchoolYear,
+      semester: scheduleSemester,
+      section: sectionBlockLetter,
+      sectionCode,
+      subject: `${subjectCode} - ${subjectName}`,
+      day: [...new Set(selectedDays)].join('/'),
       time: `${toTimeString(formData.get('startTime'), formData.get('startPeriod'))} - ${toTimeString(formData.get('endTime'), formData.get('endPeriod'))}`,
       instructor: instructorName,
       room: formData.get('room')
     };
-    
+
+    // Ensure day field is clean (no HTML entities) before sending to backend
+    if (scheduleData.day) {
+      let decoded = scheduleData.day;
+      // Decode multiple times to handle any encoding
+      for (let i = 0; i < 5; i++) {
+        decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+      }
+      scheduleData.day = decoded;
+    }
+
     // Only add instructorEmail if we found it
     if (instructorEmail) {
       scheduleData.instructorEmail = instructorEmail;
@@ -682,6 +945,30 @@ const ScheduleManagementDetails = () => {
     }
   };
 
+  const handleDeleteSchedulePermanently = (schedule) => {
+    setConfirmDialog({
+      show: true,
+      title: 'Delete Permanently',
+      message: `Are you sure you want to permanently delete schedule "${schedule.subject}"? This action cannot be undone.`,
+      onConfirm: async () => {
+        try {
+          const res = await apiClient.delete(`/api/schedule/${schedule._id}`);
+          if (res.data.success) {
+            showToast('Schedule deleted permanently.', 'success');
+            setArchivedSchedules(archivedSchedules.filter(s => s._id !== schedule._id));
+          } else {
+            showToast(res.data.message || 'Failed to delete schedule.', 'error');
+          }
+        } catch (err) {
+          console.error('Error deleting schedule:', err);
+          showToast('Error deleting schedule.', 'error');
+        }
+        setConfirmDialog({ show: false, title: '', message: '', onConfirm: null, destructive: true });
+      },
+      destructive: true
+    });
+  };
+
   const handleEditClick = async (schedule) => {
     // Check for version conflict before opening edit modal
     // If versions match, allow editing (first editor proceeds)
@@ -708,7 +995,24 @@ const ScheduleManagementDetails = () => {
         ...latestScheduleData,
         __v: latestVersion ?? currentVersion
       };
-      
+
+      // Decode HTML entities in the day field (handle multiple levels of encoding)
+      if (updatedSchedule.day) {
+        let decoded = updatedSchedule.day;
+        // Decode multiple times to handle double/triple encoding
+        for (let i = 0; i < 3; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        updatedSchedule.day = decoded;
+      }
+
+      // Parse the day value to populate editFormDays
+      const dayValue = updatedSchedule.day || '';
+      const parsedDays = dayValue.split(/[\s,/]+/).filter(Boolean);
+      // Normalize to title case to match checkbox values
+      const normalizedDays = parsedDays.map(d => d.charAt(0).toUpperCase() + d.slice(1).toLowerCase());
+      setEditFormDays(normalizedDays);
+
       setScheduleToEdit(updatedSchedule);
       setShowEditSchedulePopup(true);
     } catch (error) {
@@ -719,7 +1023,22 @@ const ScheduleManagementDetails = () => {
         return;
       }
       // Fallback: allow editing with current data
-      setScheduleToEdit(schedule);
+      const fallbackSchedule = { ...schedule };
+      // Decode HTML entities in the day field (handle multiple levels of encoding)
+      if (fallbackSchedule.day) {
+        let decoded = fallbackSchedule.day;
+        // Decode multiple times to handle double/triple encoding
+        for (let i = 0; i < 3; i++) {
+          decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+        }
+        fallbackSchedule.day = decoded;
+      }
+      const dayValue = fallbackSchedule.day || '';
+      const parsedDays = dayValue.split(/[\s,/]+/).filter(Boolean);
+      // Normalize to title case to match checkbox values
+      const normalizedDays = parsedDays.map(d => d.charAt(0).toUpperCase() + d.slice(1).toLowerCase());
+      setEditFormDays(normalizedDays);
+      setScheduleToEdit(fallbackSchedule);
       setShowEditSchedulePopup(true);
     }
   };
@@ -799,43 +1118,52 @@ const ScheduleManagementDetails = () => {
       // end subject analysis
       const step = TIME_SLOT_CONFIGS.DETAILED.duration || 30;
       const slots = generateTimeSlots(TIME_SLOT_CONFIGS.DETAILED.startHour, TIME_SLOT_CONFIGS.DETAILED.endHour, step);
-      // Consider all days so admin can reschedule to any available slot.
-      // Put the original schedule day first so suggestions show that day preferentially.
-      const allDays = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
-      const origDay = (schedule.day || '').toLowerCase();
-      const days = allDays.includes(origDay) ? [origDay, ...allDays.filter(d => d !== origDay)] : allDays;
+
+      // Parse the original day combination (e.g., "Monday/Thursday" -> ["Monday", "Thursday"])
+      const originalDayValue = schedule.day || '';
+      const originalDays = originalDayValue.split(/[\s,/]+/).filter(Boolean);
+      // Normalize to title case, remove duplicates, and sort
+      const normalizedDays = [...new Set(
+        originalDays
+          .map(d => d.charAt(0).toUpperCase() + d.slice(1).toLowerCase())
+          .filter(d => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].includes(d))
+      )].sort((a, b) => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].indexOf(a) - ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].indexOf(b));
+      const dayCombo = normalizedDays.length > 0 ? normalizedDays.join('/') : originalDayValue;
 
       const suggestions = [];
 
-      for (const day of days) {
-        for (let i = 0; i < slots.length; i++) {
-          const slotStart = slots[i].split(' - ')[0];
-          const startMin = timeStringToMinutes(slotStart);
-          const endMin = startMin + duration;
-          if (endMin > TIME_SLOT_CONFIGS.DETAILED.endHour * 60) continue;
-          const candidateTime = `${minutesToTimeString(startMin)} - ${minutesToTimeString(endMin)}`;
+      // Generate suggestions for the same day combination with different times
+      for (let i = 0; i < slots.length; i++) {
+        const slotStart = slots[i].split(' - ')[0];
+        const startMin = timeStringToMinutes(slotStart);
+        const endMin = startMin + duration;
+        if (endMin > TIME_SLOT_CONFIGS.DETAILED.endHour * 60) continue;
+        const candidateTime = `${minutesToTimeString(startMin)} - ${minutesToTimeString(endMin)}`;
 
-          // Skip if same as current
-          if (day === schedule.day && candidateTime === schedule.time) continue;
+        // Skip if same as current
+        if (candidateTime === schedule.time) continue;
 
-          // Skip any candidate that overlaps with any existing schedule (we only suggest fully free slots)
-          const anyOverlap = schedules.some(s => s._id !== schedule._id && timeRangesOverlap(s.time, candidateTime) && doDaysOverlap(s.day, day));
-          if (anyOverlap) continue;
+        // Check if any of the days in the combination has overlap
+        const anyOverlap = schedules.some(s => {
+          if (s._id === schedule._id) return false;
+          // Check if any day in the combination overlaps
+          const hasDayOverlap = normalizedDays.some(origDay => doDaysOverlap(s.day, origDay));
+          return hasDayOverlap && timeRangesOverlap(s.time, candidateTime);
+        });
+        if (anyOverlap) continue;
 
-          // Find an available room (prefer original) - since we already ensured no overlap, prefer original room if still available
-          let chosenRoom = null;
-          // prefer original room if normalized names match and room is available
-          const normalizedOriginal = normalizeRoomName(schedule.room);
-          const originalRoomAvailable = rooms.find(r => normalizeRoomName(r.room || r.name) === normalizedOriginal && r.status === 'available');
-          if (originalRoomAvailable) chosenRoom = originalRoomAvailable.room || originalRoomAvailable.name;
-          else {
-            const available = rooms.find(r => r.status === 'available');
-            if (available) chosenRoom = available.room || available.name;
-          }
-          if (!chosenRoom) continue;
-
-          suggestions.push({ day, time: candidateTime, room: chosenRoom });
+        // Find an available room (prefer original)
+        let chosenRoom = null;
+        const normalizedOriginal = normalizeRoomName(schedule.room);
+        const originalRoomAvailable = rooms.find(r => normalizeRoomName(r.room || r.name) === normalizedOriginal && r.status === 'available');
+        if (originalRoomAvailable) chosenRoom = originalRoomAvailable.room || originalRoomAvailable.name;
+        else {
+          const available = rooms.find(r => r.status === 'available');
+          if (available) chosenRoom = available.room || available.name;
         }
+        if (!chosenRoom) continue;
+
+        suggestions.push({ day: dayCombo, time: candidateTime, room: chosenRoom });
         if (suggestions.length >= 8) break;
       }
 
@@ -902,22 +1230,109 @@ const ScheduleManagementDetails = () => {
     setEditingSchedule(true);
 
     const formData = new FormData(e.target);
+    const selectedDays = formData.getAll('day').map((d) => String(d).trim().toUpperCase()).filter(Boolean);
+
+    // Validate day combinations - only allow: Monday/Thursday, Tuesday/Friday, or Wednesday alone
+    const validCombinations = [
+      ['MONDAY', 'THURSDAY'],
+      ['TUESDAY', 'FRIDAY'],
+      ['WEDNESDAY']
+    ];
+
+    const sortedSelectedDays = [...selectedDays].sort();
+    const isValidCombination = validCombinations.some(combo => {
+      const sortedCombo = [...combo].sort();
+      return sortedCombo.length === sortedSelectedDays.length &&
+             sortedCombo.every((day, index) => day === sortedSelectedDays[index]);
+    });
+
+    if (!isValidCombination) {
+      showToast('Invalid day combination. Only allowed combinations are: Monday/Thursday, Tuesday/Friday, or Wednesday alone.', 'error');
+      setEditingSchedule(false);
+      return;
+    }
+
+    // Validate time duration based on day selection
+    const startTime = formData.get('startTime');
+    const startPeriod = formData.get('startPeriod');
+    const endTime = formData.get('endTime');
+    const endPeriod = formData.get('endPeriod');
+
+    const parseTime = (time, period) => {
+      const [hours, minutes] = time.split(':').map(Number);
+      let adjustedHours = hours;
+      if (period === 'PM' && hours !== 12) adjustedHours += 12;
+      if (period === 'AM' && hours === 12) adjustedHours = 0;
+      return adjustedHours * 60 + minutes; // Convert to minutes
+    };
+
+    const startMinutes = parseTime(startTime, startPeriod);
+    const endMinutes = parseTime(endTime, endPeriod);
+    const durationMinutes = endMinutes - startMinutes;
+
+    if (durationMinutes <= 0) {
+      showToast('End time must be after start time. Please check if you selected the correct AM/PM period.', 'error');
+      setEditingSchedule(false);
+      return;
+    }
+
+    // Determine max duration based on day selection
+    const isWednesday = sortedSelectedDays.length === 1 && sortedSelectedDays[0] === 'WEDNESDAY';
+    const maxDurationMinutes = isWednesday ? 300 : 150; // 5 hours for Wednesday, 2.5 hours for others
+
+    if (durationMinutes > maxDurationMinutes) {
+      const maxHours = isWednesday ? 5 : 2.5;
+      const durationHours = (durationMinutes / 60).toFixed(1);
+      showToast(`Your time is ${durationHours} hours, which exceeds the maximum of ${maxHours} hours.`, 'error');
+      setEditingSchedule(false);
+      return;
+    }
+
     const instructorName = formData.get('instructor');
-    
+
     // Find instructor email from the instructor name
     const selectedInstructor = instructors.find(inst => inst.name === instructorName);
     const instructorEmail = selectedInstructor ? selectedInstructor.email : '';
-    
+
+    // Check if instructor's school year and semester match the schedule
+    const scheduleSchoolYear = formData.get('schoolYear') || scheduleToEdit.schoolYear || selectedSchoolYear;
+    const scheduleSemester = formData.get('semester') || scheduleToEdit.semester || selectedSemester;
+
+    if (selectedInstructor) {
+      if (selectedInstructor.schoolYear && selectedInstructor.schoolYear !== scheduleSchoolYear) {
+        showToast(`Instructor's school year (${selectedInstructor.schoolYear}) does not match schedule school year (${scheduleSchoolYear}). Please update the instructor's school year in Faculty Management or select a different school year.`, 'error');
+        setEditingSchedule(false);
+        return;
+      }
+      if (selectedInstructor.semester && selectedInstructor.semester !== scheduleSemester) {
+        showToast(`Instructor's semester (${selectedInstructor.semester}) does not match schedule semester (${scheduleSemester}). Please update the instructor's semester in Faculty Management or select a different semester.`, 'error');
+        setEditingSchedule(false);
+        return;
+      }
+    }
+
     const scheduleData = {
       course: scheduleToEdit.course,
       year: scheduleToEdit.year,
+      schoolYear: scheduleSchoolYear,
+      semester: scheduleSemester,
       section: scheduleToEdit.section,
       subject: formData.get('subject'),
-      day: formData.get('day'),
+      day: [...new Set(editFormDays)].join('/'),
       time: `${formData.get('startTime')} - ${formData.get('endTime')}`,
       instructor: instructorName,
       room: formData.get('room')
     };
+
+    // Ensure day field is clean (no HTML entities) before sending to backend
+    if (scheduleData.day) {
+      let decoded = scheduleData.day;
+      // Decode multiple times to handle any encoding
+      for (let i = 0; i < 5; i++) {
+        decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+      }
+      scheduleData.day = decoded;
+    }
     
     // Add instructorEmail if found
     if (instructorEmail) {
@@ -969,13 +1384,50 @@ const ScheduleManagementDetails = () => {
       <main className="main-content" style={{ flex: 1, padding: '1rem', overflowY: 'auto', background: '#fafafa' }}>
         <Header title="Schedule Management" />
         <div className="dashboard-content" style={{ marginTop: '140px', padding: '0 20px 40px', background: '#fafafa' }}>
+          {/* Course Info Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, #0D1A63 0%, #1e3a8a 100%)',
+            borderRadius: '16px',
+            padding: '24px 28px',
+            marginBottom: '24px',
+            boxShadow: '0 4px 20px rgba(13, 26, 99, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '16px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '12px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)'
+              }}>
+                <FontAwesomeIcon
+                  icon={courseDetails[course]?.icon || faGraduationCap}
+                  style={{ fontSize: '28px', color: '#ffffff' }}
+                />
+              </div>
+              <div>
+                <h2 style={{ margin: '0 0 4px 0', fontSize: '22px', fontWeight: '700', color: '#ffffff' }}>
+                  {courseDetails[course]?.shortName} - {formatYearDisplay(year)}
+                </h2>
+                <p style={{ margin: '0 0 2px 0', fontSize: '14px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: '500' }}>
+                  {courseDetails[course]?.name}
+                </p>
+                <p style={{ margin: 0, fontSize: '13px', color: 'rgba(255, 255, 255, 0.7)', fontWeight: '500' }}>
+                  {selectedSchoolYear} • {selectedSemester}
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Enhanced Back Button */}
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '24px', fontWeight: '700', color: '#1f2937' }}>
-            {courseDetails[course]?.shortName} - {formatYearDisplay(year)}
-          </h2>
-          <p style={{ margin: '0 0 24px 0', fontSize: '14px', color: '#6b7280', fontWeight: '500' }}>
-            {courseDetails[course]?.name}
-          </p>
           <button
             onClick={() => navigate('/admin/schedule-management')}
             style={{
@@ -1243,7 +1695,7 @@ const ScheduleManagementDetails = () => {
                               margin: '0 0 6px 0',
                               letterSpacing: '-0.5px',
                             }}>
-                              {course.toUpperCase()}-{year.charAt(0).toUpperCase()}{selectedSection.name}
+                              {course.toUpperCase()}-{year.charAt(0).toUpperCase()}{String(selectedSection.name || '').toUpperCase()}
                             </h3>
                             <p style={{
                               fontSize: '15px',
@@ -1410,7 +1862,15 @@ const ScheduleManagementDetails = () => {
                                     whiteSpace: 'nowrap',
                                     marginLeft: '12px',
                                   }}>
-                                    {schedule.day}
+                                    {(() => {
+                                      // Decode HTML entities in day field for display
+                                      let decoded = schedule.day || '';
+                                      for (let i = 0; i < 5; i++) {
+                                        decoded = decoded.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').replace(/&#x2f;/g, '/');
+                                      }
+                                      // Remove duplicates and join
+                                      return [...new Set(decoded.toUpperCase().split(/[\s,/]+/).filter(Boolean))].join('/');
+                                    })()}
                                   </span>
                                 </div>
 
@@ -1492,6 +1952,14 @@ const ScheduleManagementDetails = () => {
                                     </div>
                                     <span style={{ fontWeight: '500' }}>{schedule.section}</span>
                                   </div>
+                                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                                    {schedule.schoolYear || selectedSchoolYear} • {schedule.semester || selectedSemester}
+                                  </div>
+                                  {schedule.sectionCode && (
+                                    <div style={{ fontSize: '12px', color: '#64748b' }}>
+                                      Section Code: {schedule.sectionCode}
+                                    </div>
+                                  )}
                                 </div>
 
                                 <div style={{
@@ -1727,6 +2195,78 @@ const ScheduleManagementDetails = () => {
                 )}
 
                 <form onSubmit={handleAddSchedule} style={{ padding: '24px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+                        Section Code *
+                      </label>
+                      <input
+                        name="sectionCode"
+                        type="text"
+                        placeholder="e.g. T289"
+                        required
+                        disabled={addingSchedule}
+                        value={formSectionCode}
+                        onChange={(e) => {
+                          const value = (e.target.value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+                          setFormSectionCode(value);
+                        }}
+                        style={{ width: '100%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '10px', fontSize: '14px' }}
+                      />
+                      <div style={{ marginTop: '8px', fontSize: '12px', color: '#64748b' }}>
+                        Block letter: <strong>{selectedSectionBlockLetter || 'Select a section'}</strong>
+                      </div>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+                        Subject Code *
+                      </label>
+                      <input
+                        name="subjectCode"
+                        type="text"
+                        placeholder="e.g., IT101"
+                        required
+                        disabled={addingSchedule}
+                        value={formSubjectCode}
+                        onChange={(e) => {
+                          const value = (e.target.value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+                          setFormSubjectCode(value);
+                        }}
+                        style={{ width: '100%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '10px', fontSize: '14px' }}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+                        School Year *
+                      </label>
+                      <input
+                        name="schoolYear"
+                        type="text"
+                        required
+                        defaultValue={selectedSchoolYear}
+                        disabled={true}
+                        placeholder="e.g. 2025-2026"
+                        style={{ width: '100%', padding: '12px', border: '2px solid #cbd5e1', borderRadius: '10px', fontSize: '14px', fontWeight: 600, color: '#1e293b', background: '#f1f5f9' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+                        Semester *
+                      </label>
+                      <select
+                        name="semester"
+                        required
+                        defaultValue={selectedSemester}
+                        disabled={true}
+                        style={{ width: '100%', padding: '12px', border: '2px solid #cbd5e1', borderRadius: '10px', fontSize: '14px', fontWeight: 600, color: '#1e293b', background: '#f1f5f9' }}
+                      >
+                        <option value="1st Semester">1st Semester</option>
+                        <option value="2nd Semester">2nd Semester</option>
+                      </select>
+                    </div>
+                  </div>
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
                       Subject Name *
@@ -1750,33 +2290,43 @@ const ScheduleManagementDetails = () => {
                   {/* ✅ UPDATED: Individual Day Selection */}
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
-                      Day *
+                      Day(s) *
                     </label>
-                    <select
-                      name="day"
-                      required
-                      disabled={addingSchedule}
-                      value={formDay}
-                      onChange={(e) => {
-                        setConflictDetails(null);
-                        setFormDay(e.target.value);
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '12px',
-                        border: '2px solid #e5e7eb',
-                        borderRadius: '10px',
-                        fontSize: '14px',
-                      }}
-                    >
-                      <option value="">Select Day</option>
-                      <option value="Monday">Monday</option>
-                      <option value="Tuesday">Tuesday</option>
-                      <option value="Wednesday">Wednesday</option>
-                      <option value="Thursday">Thursday</option>
-                      <option value="Friday">Friday</option>
-                      <option value="Saturday">Saturday</option>
-                    </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>
+                      {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((dayOption) => (
+                        <label
+                          key={dayOption}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            border: '1px solid #e5e7eb',
+                            borderRadius: '10px',
+                            padding: '10px',
+                            background: formDays.includes(dayOption) ? '#eef2ff' : '#fff',
+                            color: '#1f2937',
+                            fontSize: '13px',
+                            fontWeight: '600',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            name="day"
+                            value={dayOption}
+                            checked={formDays.includes(dayOption)}
+                            disabled={addingSchedule}
+                            onChange={(e) => {
+                              setConflictDetails(null);
+                              setFormDays((prev) => {
+                                if (e.target.checked) return [...prev, dayOption];
+                                return prev.filter((d) => d !== dayOption);
+                              });
+                            }}
+                          />
+                          {dayOption}
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
@@ -1828,7 +2378,7 @@ const ScheduleManagementDetails = () => {
                     </div>
                   </div>
 
-                  {formDay && (
+                  {primaryFormDay && (
                     <div
                       style={{
                         marginBottom: '20px',
@@ -1847,7 +2397,7 @@ const ScheduleManagementDetails = () => {
                         }}
                       >
                         <span style={{ fontWeight: 600, color: '#0f172a' }}>
-                          Available slots for {formDay}
+                          Available slots for {primaryFormDay}
                         </span>
                         {availabilityLoading && (
                           <span style={{ fontSize: '12px', color: '#64748b' }}>Loading…</span>
@@ -1881,7 +2431,7 @@ const ScheduleManagementDetails = () => {
                         </div>
                       )}
                       <p style={{ marginTop: '8px', fontSize: '12px', color: '#64748b' }}>
-                        Click a slot to autofill the start and end time fields.
+                        Click a slot to autofill the start and end time fields. When multiple days are selected, availability preview uses the first checked day.
                       </p>
                     </div>
                   )}
@@ -2087,7 +2637,7 @@ const ScheduleManagementDetails = () => {
                       {rescheduleModal.suggestions.map((sug, idx) => (
                         <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 8, border: '1px solid #e6edf3' }}>
                           <div>
-                            <div style={{ fontWeight: 800 }}>{sug.day} • {sug.time}</div>
+                            <div style={{ fontWeight: 800 }}>{sug.day.toUpperCase().split(/[\s,/]+/).filter(Boolean).join('/')} • {sug.time}</div>
                             <div style={{ fontSize: 13, color: '#64748b' }}>Room: <strong style={{ color: '#0f1724' }}>{sug.room}</strong></div>
                           </div>
                           <div>
@@ -2139,9 +2689,11 @@ const ScheduleManagementDetails = () => {
                           <div>
                             <div style={{ fontWeight: 800 }}>{s.subject} <span style={{ fontWeight: 600, color: '#64748b' }}>• {s.course} {s.year} {s.section}</span></div>
                             <div style={{ fontSize: 13, color: '#64748b' }}>{s.day} • {s.time} — {s.room} — {s.instructor}</div>
+                            <div style={{ fontSize: 12, color: '#94a3b8' }}>{s.schoolYear || selectedSchoolYear} • {s.semester || selectedSemester}</div>
                           </div>
                           <div style={{ display: 'flex', gap: 8 }}>
                             <button onClick={() => handleRestoreSchedule(s._id)} style={{ padding: '8px 12px', background: '#059669', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', transition: 'all 0.2s ease' }} onMouseEnter={(e) => e.currentTarget.style.background = '#047857'} onMouseLeave={(e) => e.currentTarget.style.background = '#059669'}>Restore</button>
+                            <button onClick={() => handleDeleteSchedulePermanently(s)} style={{ padding: '8px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', transition: 'all 0.2s ease' }} onMouseEnter={(e) => e.currentTarget.style.background = '#b91c1c'} onMouseLeave={(e) => e.currentTarget.style.background = '#dc2626'}>Delete Permanently</button>
                           </div>
                         </div>
                       ))}
@@ -2218,6 +2770,36 @@ const ScheduleManagementDetails = () => {
                 </div>
 
                 <form onSubmit={handleEditSubmit} style={{ padding: '24px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+                        School Year *
+                      </label>
+                      <input
+                        name="schoolYear"
+                        type="text"
+                        defaultValue={scheduleToEdit.schoolYear || selectedSchoolYear}
+                        required
+                        disabled={true}
+                        style={{ width: '100%', padding: '12px', border: '2px solid #cbd5e1', borderRadius: '10px', fontSize: '14px', fontWeight: 600, color: '#1e293b', background: '#f1f5f9' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+                        Semester *
+                      </label>
+                      <select
+                        name="semester"
+                        defaultValue={scheduleToEdit.semester || selectedSemester}
+                        required
+                        disabled={true}
+                        style={{ width: '100%', padding: '12px', border: '2px solid #cbd5e1', borderRadius: '10px', fontSize: '14px', fontWeight: 600, color: '#1e293b', background: '#f1f5f9' }}
+                      >
+                        <option value="1st Semester">1st Semester</option>
+                        <option value="2nd Semester">2nd Semester</option>
+                      </select>
+                    </div>
+                  </div>
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
                       Subject Name *
@@ -2243,27 +2825,40 @@ const ScheduleManagementDetails = () => {
                     <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
                       Day *
                     </label>
-                    <select
-                      name="day"
-                      defaultValue={scheduleToEdit.day}
-                      required
-                      disabled={editingSchedule}
-                      style={{
-                        width: '100%',
-                        padding: '12px',
-                        border: '2px solid #e5e7eb',
-                        borderRadius: '10px',
-                        fontSize: '14px',
-                      }}
-                    >
-                      <option value="">Select Day</option>
-                      <option value="Monday">Monday</option>
-                      <option value="Tuesday">Tuesday</option>
-                      <option value="Wednesday">Wednesday</option>
-                      <option value="Thursday">Thursday</option>
-                      <option value="Friday">Friday</option>
-                      <option value="Saturday">Saturday</option>
-                    </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '10px' }}>
+                      {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((dayOption) => (
+                        <label
+                          key={dayOption}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            border: '1px solid #e5e7eb',
+                            borderRadius: '10px',
+                            padding: '10px',
+                            background: editFormDays.includes(dayOption) ? '#eef2ff' : '#fff',
+                            color: '#1f2937',
+                            fontSize: '13px',
+                            fontWeight: '600',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            name="day"
+                            value={dayOption}
+                            checked={editFormDays.includes(dayOption)}
+                            disabled={editingSchedule}
+                            onChange={(e) => {
+                              setEditFormDays((prev) => {
+                                if (e.target.checked) return [...prev, dayOption];
+                                return prev.filter((d) => d !== dayOption);
+                              });
+                            }}
+                          />
+                          {dayOption}
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
