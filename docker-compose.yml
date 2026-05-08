@@ -1,0 +1,14 @@
+version: '3'
+
+services:
+
+  backend:
+    build: ./backend
+    expose:
+      - "5000"
+
+  frontend:
+    build: ./react-frontend
+    ports:
+      - "3027:5000"
+

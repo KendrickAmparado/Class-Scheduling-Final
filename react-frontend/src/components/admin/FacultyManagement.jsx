@@ -542,6 +542,49 @@ const FacultyManagement = () => {
         }
       });
 
+      // Total units (dynamic)
+      const totalUnits = schedules.reduce((sum, schedule) => sum + getScheduleUnits(schedule), 0);
+      const totalY = (doc.lastAutoTable?.finalY || currentY) + 6;
+      const unitsColX = margin + colWidths[0] + colWidths[1] + colWidths[2];
+      const unitsColCenter = unitsColX + (colWidths[3] / 2);
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(10);
+      doc.text('Total No. of Units', unitsColX - 2, totalY, { align: 'right' });
+      doc.text(formatUnits(totalUnits), unitsColCenter, totalY, { align: 'center' });
+
+      // Signature section (bottom of page)
+      const pageHeight = doc.internal.pageSize.getHeight();
+      let sigY = pageHeight - 40;
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(10);
+
+      const colGap = 12;
+      const colWidth = (contentWidth - (colGap * 2)) / 3;
+      const sigStartX = margin;
+
+      // Labels
+      doc.text('Prepared by/Date', sigStartX, sigY);
+      doc.text('Reviewed by/Date', sigStartX + colWidth + colGap, sigY);
+      doc.text('Approved by/Date', sigStartX + (colWidth + colGap) * 2, sigY);
+      sigY += 14;
+
+      // Signature lines
+      doc.line(sigStartX, sigY, sigStartX + colWidth, sigY);
+      doc.line(sigStartX + colWidth + colGap, sigY, sigStartX + (colWidth * 2) + colGap, sigY);
+      doc.line(sigStartX + (colWidth + colGap) * 2, sigY, sigStartX + (colWidth * 3) + (colGap * 2), sigY);
+      sigY += 5;
+
+      doc.setFont(undefined, 'bold');
+      doc.text('Dr. Sales G. Aribe, Jr.', sigStartX, sigY);
+      doc.text('Dr. Marilou O Espina', sigStartX + colWidth + colGap, sigY);
+      doc.text('Dr. Hazel Jean M. Abejuela', sigStartX + (colWidth + colGap) * 2, sigY);
+      sigY += 5;
+
+      doc.setFont(undefined, 'normal');
+      doc.text('Department Head', sigStartX, sigY);
+      doc.text('College Dean', sigStartX + colWidth + colGap, sigY);
+      doc.text('VPAA', sigStartX + (colWidth + colGap) * 2, sigY);
+
       // Preview
       const fullName = `${inst.firstname || ''} ${inst.lastname || ''}`.trim();
       const fileName = `academic-teaching-load-${(fullName || 'instructor').replace(/\s+/g, '-').toLowerCase()}.pdf`;
